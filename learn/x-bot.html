@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>X-Bot:全開源 CoreXY 迷你寫字機器人(含機械臂結構巡禮) · JustKM</title>
+  <style>
+    :root {
+      --canvas: #ffffff; --page: #fafaf9; --surface: #f6f5f4;
+      --ink: #1a1a1a; --charcoal: #37352f; --slate: #5d5b54; --steel: #787671; --stone: #a4a097; --muted: #bbb8b1;
+      --hairline: #e5e3df; --hairline-soft: #ede9e4; --hairline-strong: #c8c4be;
+      --primary: #5645d4; --primary-deep: #3a2a99; --on-primary: #ffffff;
+      --navy: #0a1530; --navy-mid: #1a2a52;
+      --link: #0075de;
+      --orange: #dd5b00; --pink: #ff64c8; --purple: #7b3ff2; --teal: #2a9d99; --green: #1aae39; --error: #e03131;
+      --tint-peach: #ffe8d4; --tint-rose: #fde0ec; --tint-mint: #d9f3e1; --tint-lavender: #e6e0f5; --tint-sky: #dcecfa; --tint-yellow: #fef7d6; --tint-gray: #f0eeec;
+      --code-bg: #f6f5f4;
+      --font-scale: 1;
+    }
+    html { font-size: calc(16px * var(--font-scale)); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: "Inter", -apple-system, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      background: var(--page); color: var(--charcoal); line-height: 1.75; min-height: 100vh; padding: 40px 20px 80px; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 980px; margin: 0 auto; }
+    .font-adjuster { position: fixed; top: 16px; right: 16px; z-index: 999; background: var(--canvas); border: 1px solid var(--hairline);
+      border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 4px; box-shadow: 0 4px 14px rgba(16,16,16,0.08); }
+    .font-adjuster button { background: #fff; border: 1px solid var(--hairline); color: var(--charcoal); width: 32px; height: 32px;
+      border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+    .font-adjuster button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .font-adjuster .fa-label { font-size: 0.6875rem; color: var(--stone); margin: 0 4px; letter-spacing: 0.5px; }
+    .font-adjuster .fa-value { font-size: 0.6875rem; color: var(--primary); font-weight: 700; min-width: 36px; text-align: center; font-family: 'SF Mono', monospace; }
+    .back-home { display: inline-block; margin-bottom: 20px; color: var(--primary); text-decoration: none; font-size: 0.875rem;
+      padding: 6px 14px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+    .back-home:hover { border-color: var(--primary); }
+    .hero { background: var(--navy); border-radius: 18px; padding: 40px 36px; margin-bottom: 26px; position: relative; overflow: hidden; box-shadow: 0 12px 30px rgba(10,21,48,0.16); }
+    .hero::after { content: ''; position: absolute; top: 22px; right: 30px; width: 130px; height: 60px;
+      background-image: radial-gradient(circle, #2a9d99 6px, transparent 7px), radial-gradient(circle, #f5d75e 6px, transparent 7px), radial-gradient(circle, #dd5b00 6px, transparent 7px), radial-gradient(circle, #7b3ff2 6px, transparent 7px);
+      background-position: 0 0, 34px 18px, 68px 2px, 100px 22px; background-repeat: no-repeat; opacity: .9; }
+    .hero h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.6px; margin-bottom: 8px; color: #fff; line-height: 1.3; }
+    .hero .sub { color: #b9c2d6; font-size: 0.9375rem; margin-bottom: 16px; }
+    .badge { display: inline-block; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 20px;
+      padding: 4px 12px; font-size: 0.7rem; color: #e7ebf3; margin-right: 6px; margin-bottom: 6px; }
+    .badge.blue { color: #bcd8ff; border-color: rgba(120,180,255,.4); }
+    .badge.green { color: #b6f0c4; border-color: rgba(60,200,120,.4); }
+    .badge.orange { color: #ffcf9e; border-color: rgba(255,160,80,.4); }
+    .toc { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 14px; padding: 18px 22px; margin-bottom: 26px; box-shadow: 0 1px 3px rgba(16,16,16,0.04); }
+    .toc-title { font-size: 0.72rem; font-weight: 700; color: var(--stone); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 4px; }
+    .toc a { color: var(--slate); text-decoration: none; font-size: 0.8125rem; padding: 5px 10px; border-radius: 7px; transition: all 0.15s; }
+    .toc a:hover { color: var(--primary); background: var(--tint-lavender); }
+    section { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 16px; padding: 28px 32px; margin-bottom: 22px; scroll-margin-top: 20px; box-shadow: 0 1px 3px rgba(16,16,16,0.03); }
+    section h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; letter-spacing: -0.3px; color: var(--ink); }
+    section h2 .num { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 7px; color: #fff; font-size: 0.8125rem; font-weight: 800; background: var(--primary); border-radius: 8px; }
+    section h3 { font-size: 1.0625rem; font-weight: 700; color: var(--primary); margin-top: 24px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+    section h4 { font-size: 0.875rem; font-weight: 700; color: var(--slate); margin-top: 18px; margin-bottom: 6px; }
+    section p { margin-bottom: 10px; color: var(--charcoal); font-size: 0.9rem; }
+    section ul, section ol { padding-left: 22px; margin-bottom: 14px; color: var(--charcoal); font-size: 0.9rem; }
+    section li { margin-bottom: 6px; }
+    section strong { color: var(--ink); }
+    section code { font-family: 'SF Mono', Menlo, monospace; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 0.82rem; }
+    th { text-align: left; background: var(--surface); color: var(--ink); padding: 9px 12px; border: 1px solid var(--hairline); font-weight: 700; overflow-wrap: anywhere; }
+    td { padding: 9px 12px; border: 1px solid var(--hairline); color: var(--slate); vertical-align: top; overflow-wrap: anywhere; }
+    tr:hover td { background: #fbfbfa; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 12px 0 18px; }
+    .table-wrap table { margin: 0; }
+    pre { background: #0d1526; border: 1px solid #22304e; border-radius: 10px; padding: 16px 18px; overflow-x: auto; margin: 10px 0 14px; font-size: 0.76rem; line-height: 1.62; color: #d7deee; font-family: 'SF Mono', Menlo, monospace; }
+    pre .cm { color: #7f8db0; }
+    pre .kw { color: #ffcf9e; }
+    pre .st { color: #b6f0c4; }
+    p code, li code, td code { background: var(--code-bg); border: 1px solid var(--hairline); padding: 1px 5px; border-radius: 4px; font-size: 0.78rem; color: var(--orange); }
+    .fig { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 16px; margin: 16px 0; text-align: center; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .fig svg { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; }
+    .figcap { font-size: 0.72rem; color: var(--stone); margin-top: 8px; text-align: center; }
+    .fig .scroll-hint { display: none; font-size: 0.68rem; color: var(--primary); margin-bottom: 8px; font-weight: 700; }
+    .callout { border-left: 3px solid var(--primary); background: var(--tint-lavender); padding: 13px 16px; border-radius: 0 10px 10px 0; margin: 12px 0 16px; font-size: 0.86rem; color: var(--charcoal); }
+    .callout.tip { border-left-color: var(--green); background: var(--tint-mint); }
+    .callout.warn { border-left-color: var(--orange); background: var(--tint-yellow); }
+    .callout.info { border-left-color: var(--primary); background: var(--tint-lavender); }
+    .callout strong { color: var(--ink); }
+    .footer { text-align: center; color: var(--stone); font-size: 0.75rem; margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--hairline); }
+    .footer a { color: var(--primary); text-decoration: none; }
+    .related { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px 20px; margin: 12px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .related a { color: var(--primary); text-decoration: none; font-size: 0.875rem; padding: 11px 15px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--canvas); transition: all 0.15s; display: block; }
+    .related a:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(86,69,212,0.10); }
+    .related .rel-title { color: var(--ink); font-weight: 700; }
+    .related .rel-sub { color: var(--stone); font-size: 0.75rem; margin-top: 2px; }
+    @media (max-width: 640px) {
+      body { padding: 22px 12px 60px; }
+      .container { max-width: 100%; }
+      section { padding: 20px 15px; }
+      .hero { padding: 26px 18px; }
+      .hero h1 { font-size: 1.18rem; }
+      .hero .sub { font-size: 0.84rem; }
+      section h2 { font-size: 1.12rem; }
+      .related { grid-template-columns: 1fr; }
+      .toc-grid { grid-template-columns: 1fr 1fr; }
+      .hero::after { display: none; }
+      .font-adjuster { top: 8px; right: 8px; padding: 4px 6px; }
+      .font-adjuster button { width: 28px; height: 28px; font-size: 12px; }
+      table { font-size: 0.78rem; }
+      th, td { padding: 7px 9px; }
+      .fig { padding: 10px 8px; }
+      .fig svg { min-width: 560px; }
+      .fig .scroll-hint { display: block; }
+      .table-wrap table { min-width: 540px; }
+      .table-wrap::before { content: "\2190 \5DE6\53F3\6ED1\52D5\770B\5B8C\6574\8868\683C \2192"; display: block; font-size: 0.68rem; color: var(--primary); font-weight: 700; margin-bottom: 6px; }
+    }
+    @media (max-width: 380px) { .toc-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="font-adjuster" role="group" aria-label="字級調整">
+  <button id="fa-dec" title="字級變小 (-)" aria-label="字級變小">A−</button>
+  <span class="fa-label">字級</span>
+  <span class="fa-value" id="fa-value">100%</span>
+  <button id="fa-inc" title="字級變大 (+)" aria-label="字級變大">A+</button>
+  <button id="fa-reset" title="重設 (100%)" aria-label="重設字級" style="font-size:11px;">⟲</button>
+</div>
+
+<div class="container">
+
+  <a class="back-home" href="./index.html">← 回到 AI 學習總目錄</a>
+
+  <div class="hero">
+    <h1>✍️ X-Bot:全開源的 CoreXY 迷你寫字機器人</h1>
+    <p class="sub">HogwartsRico 自己設計的超迷你寫字機器人,<strong>軟體、電路、結構完全開源</strong>。它其實是作者一個 AI 專案的「先導作品」——想用條件生成對抗網路(CGAN)當大腦、配上硬體做一隻「AI 靈魂畫手」,於是先把會寫字畫畫的手造出來。機構選了 <strong>CoreXY</strong> 並做了改良(電機集中放置、更緊湊);電路是 STM32 最小系統 + 一體式電機驅動 + HC-05 藍牙;韌體把 Arduino 的 grbl 移植到 STM32 並改了 CoreXY 坐標轉換。這頁也順帶是一篇好讀的「機械臂結構巡禮」。</p>
+    <div><span class="badge green">軟/電/結構全開源 · CoreXY · STM32</span>
+      <span class="badge blue">機械臂五種結構巡禮 · 大量圖解</span>
+      <span class="badge orange">grbl 移植 · HC-05 藍牙 · AI 畫手先導作</span></div>
+  </div>
+
+  <nav class="toc">
+    <div class="toc-title">📑 目錄</div>
+    <div class="toc-grid">
+      <a href="#tldr">⓪ 一句話總結</a>
+      <a href="#what">① 它是什麼 + AI 畫手脈絡</a>
+      <a href="#structures">② 機械臂五種結構巡禮</a>
+      <a href="#whycorexy">③ 為什麼選 CoreXY</a>
+      <a href="#corexy">④ CoreXY 原理 + X-Bot 改良</a>
+      <a href="#circuit">⑤ 電路設計</a>
+      <a href="#firmware">⑥ 固件:grbl 移植</a>
+      <a href="#notes">⑦ 重點 · 關聯 · 來源</a>
+    </div>
+  </nav>
+
+  <section id="tldr">
+    <h2><span class="num">⓪</span> 一句話總結</h2>
+    <p><strong>一台「軟體 + 電路 + 結構全開源」的桌面寫字機器人。</strong>核心就是一個 XY 平面的筆尖定位器:讓筆在紙上精準移動,就能寫字畫畫。X-Bot 用的是 <strong>CoreXY</strong> 機構(只用一條同步帶、兩顆固定不動的馬達,就能控制筆尖在 XY 兩方向移動),大腦是 STM32,韌體直接移植成熟的 <strong>grbl</strong>。它最初是作者「AI 靈魂畫手」專案的硬體先導作——先把手造出來,再接 AI 當大腦。</p>
+    <div class="callout info"><strong>它在這份筆記裡的位置:</strong>和站內 <a href="./ring-xy-plotter-software.html" style="color:var(--link)">ring-xy-plotter</a>(另一台 XY 筆式繪圖機)是同主題近親,也和 <a href="./navbot-en01-firmware.html" style="color:var(--link)">NavBot</a> 那條嵌入式機器人線相連。這頁除了拆 X-Bot,README 本身就是一篇很好的<strong>機械臂結構入門</strong>,所以 ② 會把五種常見結構一次講清楚。GitHub <code>HogwartsRico/X-Bot</code>。</div>
+  </section>
+
+  <section id="what">
+    <h2><span class="num">①</span> 它是什麼 + AI 畫手的脈絡</h2>
+    <p>作者的動機很有意思:他看 paper 時對<strong>條件生成對抗網路(CGAN)</strong>很感興趣,想做一隻「AI 靈魂畫手」——AI 負責「畫什麼」,但光有演算法不夠傳神,還需要一隻真的手把它畫到紙上。於是 X-Bot 這台硬體先應運而生,當作整個 AI 專案的<strong>先導作品</strong>。</p>
+    <p>所以 X-Bot 的定位是:<strong>一個精準的 XY 筆尖執行器</strong>。你給它一串筆畫路徑(未來由 AI 生成),它就照著在紙上運動。這種「AI 出內容、機構出執行」的分工,和站內 <a href="./machine-skill.html" style="color:var(--link)">Machine Skill</a>、<a href="./crucible-ai-3d-engine.html" style="color:var(--link)">Crucible</a> 那種「AI 驅動創作、底層精準呈現」是同一個精神,只是這裡的「呈現層」是真實世界的馬達與筆。</p>
+  </section>
+
+  <section id="structures">
+    <h2><span class="num">②</span> 機械臂五種結構巡禮</h2>
+    <p>要做 XY 定位(或更廣的機械臂),結構有很多種玩法。README 把主流的幾種講得很白,這裡畫成一張對照圖:</p>
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看完整圖 →</div>
+      <svg viewBox="0 0 720 300" role="img" aria-label="五種機械臂結構對照：XYZ 笛卡爾（龍門式或打印機式,三個方向各自獨立直線運動,三軸解耦、控制簡單、精度好)、DELTA（三顆對稱放置的馬達+三根連杆六個萬向關節,末端可達三維任意點,速度快但坐標解算耗算力)、圓柱/極坐標（一個旋轉角+一個徑向長度+Z 直線,實務少見)、SCARA（像人手臂的兩段旋轉關節,省空間但遠端誤差放大、對電機精度要求高、常用諧波減速器)、CoreXY（兩顆固定馬達+一條同步帶協同,控制平面 XY,緊湊)。">
+        <g font-family="sans-serif">
+          <!-- XYZ -->
+          <rect x="14" y="30" width="200" height="120" rx="11" fill="#dcecfa" stroke="#0075de" stroke-width="1.5"/>
+          <text x="114" y="50" text-anchor="middle" font-size="9.5" font-weight="800" fill="#005bb0">XYZ 笛卡爾(龍門/打印機)</text>
+          <g stroke="#005bb0" stroke-width="1.6" fill="none"><rect x="40" y="62" width="148" height="68" rx="2" opacity="0.5"/><line x1="40" y1="78" x2="188" y2="78"/><circle cx="110" cy="78" r="4" fill="#005bb0"/></g>
+          <text x="114" y="144" text-anchor="middle" font-size="7.2" fill="#5d5b54">三軸獨立直線·解耦·控制簡單·精度好</text>
+          <!-- DELTA -->
+          <rect x="226" y="30" width="200" height="120" rx="11" fill="#e6e0f5" stroke="#5645d4" stroke-width="1.5"/>
+          <text x="326" y="50" text-anchor="middle" font-size="9.5" font-weight="800" fill="#3a2a99">DELTA</text>
+          <g stroke="#5645d4" stroke-width="1.6" fill="none"><line x1="266" y1="64" x2="326" y2="110"/><line x1="386" y1="64" x2="326" y2="110"/><line x1="326" y1="60" x2="326" y2="110"/><circle cx="326" cy="112" r="5" fill="#5645d4"/><line x1="256" y1="64" x2="396" y2="64"/></g>
+          <text x="326" y="138" text-anchor="middle" font-size="7.2" fill="#5d5b54">三馬達對稱·達三維任意點</text>
+          <text x="326" y="148" text-anchor="middle" font-size="7.2" fill="#787671">速度快·坐標解算耗算力</text>
+          <!-- 圓柱 -->
+          <rect x="438" y="30" width="200" height="120" rx="11" fill="#d9f3e1" stroke="#1aae39" stroke-width="1.5"/>
+          <text x="538" y="50" text-anchor="middle" font-size="9.5" font-weight="800" fill="#137a29">圓柱 / 極坐標</text>
+          <g stroke="#137a29" stroke-width="1.6" fill="none"><line x1="538" y1="130" x2="538" y2="72"/><line x1="538" y1="86" x2="600" y2="86"/><circle cx="600" cy="86" r="4" fill="#137a29"/><path d="M510,118 A30 12 0 0 0 566 118" /></g>
+          <text x="538" y="144" text-anchor="middle" font-size="7.2" fill="#5d5b54">角度+徑向+Z·實務少見</text>
+          <!-- SCARA -->
+          <rect x="120" y="162" width="220" height="120" rx="11" fill="#fef7d6" stroke="#dd5b00" stroke-width="1.5"/>
+          <text x="230" y="182" text-anchor="middle" font-size="9.5" font-weight="800" fill="#b34700">SCARA(擬人手臂)</text>
+          <g stroke="#dd5b00" stroke-width="2" fill="none"><circle cx="160" cy="210" r="5" fill="#dd5b00"/><line x1="160" y1="210" x2="215" y2="235"/><circle cx="215" cy="235" r="4" fill="#dd5b00"/><line x1="215" y1="235" x2="275" y2="220"/><circle cx="275" cy="220" r="3" fill="#dd5b00"/></g>
+          <text x="230" y="262" text-anchor="middle" font-size="7.2" fill="#5d5b54">兩段旋轉關節·省空間</text>
+          <text x="230" y="273" text-anchor="middle" font-size="7.2" fill="#787671">遠端誤差放大·需諧波減速器</text>
+          <!-- CoreXY -->
+          <rect x="352" y="162" width="286" height="120" rx="11" fill="#fde0ec" stroke="#ff64c8" stroke-width="1.7"/>
+          <text x="495" y="182" text-anchor="middle" font-size="9.5" font-weight="800" fill="#b03a7a">CoreXY ← X-Bot 用這個</text>
+          <g stroke="#b03a7a" stroke-width="1.5" fill="none"><rect x="392" y="196" width="150" height="70" rx="2" opacity="0.5"/><circle cx="400" cy="258" r="5" fill="#b03a7a"/><circle cx="534" cy="258" r="5" fill="#b03a7a"/><rect x="458" y="222" width="16" height="16" rx="2" fill="#b03a7a"/><path d="M400,258 L466,230 L534,258" /><path d="M400,258 L466,230" stroke-dasharray="3 2"/></g>
+          <text x="495" y="278" text-anchor="middle" font-size="7.2" fill="#5d5b54">兩顆固定馬達 + 一條同步帶協同控 XY·緊湊</text>
+        </g>
+      </svg>
+      <div class="figcap">▲ 重點取捨:XYZ 簡單精準但笨重;DELTA 快又炫但解算吃算力;SCARA 省空間但誤差放大、要高精度電機;CoreXY 把馬達固定、用皮帶協同控 XY,兼顧輕量與緊湊——適合桌面寫字機。</div>
+    </div>
+  </section>
+
+  <section id="whycorexy">
+    <h2><span class="num">③</span> 為什麼選 CoreXY</h2>
+    <p>寫字機器人只需要在<strong>平面(XY)</strong>精準移動筆尖(Z 只要抬筆/落筆),所以不需要 DELTA/SCARA 那種三維或擬人結構。在平面方案裡,CoreXY 相對傳統 XY 有個關鍵優勢:</p>
+    <ul>
+      <li><strong>馬達不動,移動的只有筆</strong>:傳統 XY 常把一顆馬達架在另一軸上一起移動(移動質量大、慣性大、難加速);CoreXY 兩顆馬達都<strong>固定在機架上</strong>,移動件只剩輕的筆架 → 慣性小、可以更快更穩。</li>
+      <li><strong>只用一條同步帶</strong>控兩個方向,機構巧妙。</li>
+    </ul>
+    <p>代價(README 也點出):和多數結構一樣,原始 CoreXY 的<strong>電機與限位開關分散兩邊,走線麻煩</strong>。這正是 X-Bot 動手改良的地方(見 ④)。</p>
+  </section>
+
+  <section id="corexy">
+    <h2><span class="num">④</span> CoreXY 原理 + X-Bot 的改良</h2>
+    <p>CoreXY 的精髓:<strong>兩顆馬達不是各管一軸,而是「協同」</strong>。設兩馬達走的量為 A、B,筆尖的位移是它們的和與差:</p>
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看完整圖 →</div>
+      <svg viewBox="0 0 720 230" role="img" aria-label="CoreXY 協同運動：兩顆固定馬達 A、B 各驅動一條同步帶路徑,末端筆架的 X 位移等於 A 加 B 的一半、Y 位移等於 A 減 B 的一半。兩馬達同向轉 → 筆走一個對角方向;反向轉 → 走另一個對角;單動一顆 → 走 45 度斜向。因此純 X 或純 Y 移動需要兩顆馬達一起動。右邊示意 X-Bot 的改良：把原本分散在兩邊的馬達改成中央集中放置,所有電路板與電機集中、結構更緊湊、走線更短。">
+        <defs><marker id="cx1" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#8a93ad"/></marker></defs>
+        <g font-family="sans-serif">
+          <text x="180" y="22" font-size="10" font-weight="800" fill="#1a1a1a">CoreXY:兩馬達協同</text>
+          <circle cx="60" cy="170" r="12" fill="#b03a7a"/><text x="60" y="174" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">A</text>
+          <circle cx="300" cy="170" r="12" fill="#5645d4"/><text x="300" y="174" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">B</text>
+          <rect x="60" y="60" width="240" height="110" rx="3" fill="none" stroke="#c8c4be" stroke-width="1.2"/>
+          <rect x="170" y="105" width="22" height="22" rx="3" fill="#dd5b00"/><text x="181" y="141" text-anchor="middle" font-size="7.4" fill="#b34700">筆架</text>
+          <path d="M60,158 L170,116 L300,158" fill="none" stroke="#b03a7a" stroke-width="1.6"/>
+          <path d="M60,158 L181,127 L300,158" fill="none" stroke="#5645d4" stroke-width="1.4" stroke-dasharray="3 2"/>
+          <text x="181" y="196" text-anchor="middle" font-size="9" fill="#37352f">X = (A + B) / 2　　Y = (A − B) / 2</text>
+          <text x="181" y="212" text-anchor="middle" font-size="7.4" fill="#787671">同向轉→一條對角;反向轉→另一條對角;純 X/Y 需兩馬達一起動</text>
+          <!-- X-Bot improvement -->
+          <text x="530" y="22" font-size="10" font-weight="800" fill="#1a1a1a">X-Bot 改良:電機中央集中</text>
+          <rect x="410" y="46" width="250" height="150" rx="10" fill="#f6f5f4" stroke="#a4a097" stroke-width="1.3"/>
+          <text x="500" y="92" text-anchor="middle" font-size="8" fill="#787671">原始 CoreXY:</text>
+          <circle cx="430" cy="70" r="7" fill="#bbb8b1"/><circle cx="640" cy="70" r="7" fill="#bbb8b1"/>
+          <text x="535" y="72" text-anchor="middle" font-size="7.2" fill="#787671">馬達分散兩邊→走線麻煩</text>
+          <circle cx="535" cy="140" r="9" fill="#1aae39"/><circle cx="553" cy="140" r="9" fill="#1aae39"/>
+          <text x="535" y="166" text-anchor="middle" font-size="8" font-weight="700" fill="#137a29">改為中央集中放置</text>
+          <text x="535" y="182" text-anchor="middle" font-size="7.2" fill="#5d5b54">電路板+電機集中·更緊湊</text>
+        </g>
+      </svg>
+      <div class="figcap">▲ 因為 X、Y 都是兩馬達的線性組合,韌體必須把目標 XY 坐標「解算」成兩馬達各自要走的量(見 ⑥ 的 grbl 坐標轉換)。X-Bot 的改良是把馬達從兩邊挪到<strong>中央集中</strong>,電路與電機擠在一起,整機更緊湊、走線更短。</div>
+    </div>
+  </section>
+
+  <section id="circuit">
+    <h2><span class="num">⑤</span> 電路設計</h2>
+    <p>作者形容「電路很簡單」,確實是一套很典型的入門嵌入式配置:</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>元件</th><th>用途 / 說明</th></tr></thead>
+      <tbody>
+        <tr><td><strong>STM32 最小系統</strong></td><td>主控(跑 grbl 韌體,解算 CoreXY 坐標、產生步進脈衝)</td></tr>
+        <tr><td><strong>一體式電機驅動器</strong></td><td>直接驅動步進馬達(作者說淘寶搜一下很多,免自己兜驅動電路)</td></tr>
+        <tr><td><strong>HC-05 藍牙模組</strong></td><td>無線接收指令(從手機/電腦送筆畫路徑)</td></tr>
+        <tr><td><strong>12V 供電</strong></td><td>整機電源</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout tip"><strong>為什麼這套配置很好入門:</strong>STM32 最小系統 + 現成一體式驅動 + 藍牙,把「自己設計馬達驅動電路」這個最容易卡住新手的部分外包掉了,專注在機構與韌體。這和站內 <a href="./navbot-en01-firmware.html" style="color:var(--link)">NavBot 韌體</a> 那種「ESP32 + 現成驅動 IC」的入門思路一致。</div>
+  </section>
+
+  <section id="firmware">
+    <h2><span class="num">⑥</span> 固件:把 grbl 移植到 STM32</h2>
+    <p>韌體作者沒有從零寫,而是<strong>站在成熟方案上</strong>——直接移植 Arduino 上非常成熟的 <strong>grbl</strong>(開源 CNC/步進運動控制韌體,廣用於雕刻機/繪圖機)到 STM32:</p>
+    <ul>
+      <li>參數都已設定好。</li>
+      <li>關鍵改動:把 grbl 的<strong>坐標轉換函式從 XY 改成 CoreXY</strong>——因為 CoreXY 的兩馬達是協同的(X=(A+B)/2、Y=(A−B)/2),不能用普通 XY 的「一軸一馬達」解算。</li>
+      <li>用 Keil 直接燒錄就能用。</li>
+    </ul>
+    <div class="callout info"><strong>這個選擇很聰明:</strong>grbl 已經把「解析 G-code → 規劃加減速 → 產生步進脈衝」這套運動控制的硬骨頭都做好了,作者只要改坐標解算那一塊,就把一個成熟的 CNC 大腦接到自己的 CoreXY 機構上。寫字機器人本質上就是一台「筆當刀具」的迷你 CNC。</div>
+  </section>
+
+  <section id="notes">
+    <h2><span class="num">⑦</span> 重點 · 關聯 · 來源</h2>
+    <h3>七個帶得走的重點</h3>
+    <ol>
+      <li>X-Bot = <strong>軟/電/結構全開源</strong>的桌面 CoreXY 寫字機器人,AI 畫手專案的硬體先導作。</li>
+      <li>機械臂結構巡禮:<strong>XYZ / DELTA / 圓柱 / SCARA / CoreXY</strong> 各有取捨。</li>
+      <li>平面筆尖定位選 <strong>CoreXY</strong>:馬達固定不動、移動件輕 → 慣性小、更快更穩。</li>
+      <li>CoreXY 核心:兩馬達<strong>協同</strong>,<strong>X=(A+B)/2、Y=(A−B)/2</strong>,純 X/Y 也要兩馬達一起動。</li>
+      <li>X-Bot 的改良:把分散兩邊的馬達改成<strong>中央集中</strong>,電路+電機擠一起、更緊湊。</li>
+      <li>電路:<strong>STM32 最小系統 + 一體式驅動 + HC-05 藍牙 + 12V</strong>,把難兜的驅動外包。</li>
+      <li>韌體:<strong>移植 grbl 到 STM32</strong>,只改坐標轉換 XY→CoreXY,Keil 燒錄即用。</li>
+    </ol>
+    <div class="related">
+      <a href="./ring-xy-plotter-software.html">
+        <div class="rel-title">🖊️ ring-xy-plotter</div>
+        <div class="rel-sub">另一台 XY 筆式繪圖機(同主題近親)</div>
+      </a>
+      <a href="./navbot-en01-firmware.html">
+        <div class="rel-title">⚙️ NavBot-EN01 韌體</div>
+        <div class="rel-sub">同樣「主控+現成驅動」的嵌入式思路</div>
+      </a>
+      <a href="./machine-skill.html">
+        <div class="rel-title">⚙️ Machine Skill</div>
+        <div class="rel-sub">「AI 出內容、底層精準呈現」的精神相通</div>
+      </a>
+      <a href="./index.html">
+        <div class="rel-title">📚 AI 學習總目錄</div>
+        <div class="rel-sub">learn 區所有單元</div>
+      </a>
+    </div>
+    <div class="callout info" style="margin-top:14px;">
+      <strong>來源:</strong>整理自 GitHub 倉庫 <a href="https://github.com/HogwartsRico/X-Bot" style="color:var(--link)">HogwartsRico/X-Bot</a> 的 README(含 CoreXY 選型、機械臂結構對照、電路與固件說明)。機構結構的比較、X-Bot 中央放置改良、電路配置(STM32/一體式驅動/HC-05/12V)、grbl 移植與 XY→CoreXY 坐標轉換均引自 README;<strong>CoreXY 的位移公式 X=(A+B)/2、Y=(A−B)/2 為 CoreXY 的標準運動學(本頁補充說明)</strong>,README 僅述「把坐標轉換從 XY 改為 CoreXY」。README 篇幅較短且「其他」章節標註「待更新」,細節以倉庫最新內容與程式碼為準。本頁為中立技術整理。</div>
+  </section>
+
+
+  <div class="footer">
+    <p>JustKM · AI 學習總目錄 · <a href="./index.html">← 回到 learn</a></p>
+  </div>
+
+</div>
+
+<script>
+  (function() {
+    const KEY = 'justkm-font-scale';
+    const STEP = 0.1, MIN = 0.7, MAX = 1.6, DEFAULT = 1.0;
+    const root = document.documentElement;
+    const valEl = document.getElementById('fa-value');
+    function apply(scale) {
+      scale = Math.max(MIN, Math.min(MAX, scale));
+      scale = Math.round(scale * 100) / 100;
+      root.style.setProperty('--font-scale', scale);
+      valEl.textContent = Math.round(scale * 100) + '%';
+      try { localStorage.setItem(KEY, scale); } catch(e) {}
+    }
+    let saved = DEFAULT;
+    try { const v = localStorage.getItem(KEY); if (v) saved = parseFloat(v) || DEFAULT; } catch(e) {}
+    apply(saved);
+    document.getElementById('fa-dec').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); });
+    document.getElementById('fa-inc').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); });
+    document.getElementById('fa-reset').addEventListener('click', () => apply(DEFAULT));
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === '+' || e.key === '=')) { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '-') { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '0') { e.preventDefault(); apply(DEFAULT); }
+    });
+  })();
+</script>
+
+</body>
+</html>
