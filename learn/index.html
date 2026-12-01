@@ -695,6 +695,12 @@
       <div class="mt">9 節 + 2 SVG · 概念整理 · 教育/防禦視角 · 含合法界線</div>
       <div class="ds">補 REA 工具頁上游的概念入門:逆向工程是「沒原始碼也要搞懂成品怎麼運作」。講清楚正當用途、核心二分(靜態分析 vs 動態分析)、典型工作流(triage→靜態→動態→符號化/重建→驗證)、工具地景(Ghidra/IDA/Binary Ninja/radare2、x64dbg/GDB、Frida、Wireshark)、常見目標與難點(PE/ELF/Mach-O、符號缺失/加殼/混淆/反調試)、關鍵概念小詞典,以及最重要的合法與倫理界線(綠燈 vs 紅燈)。走教育視角,不教破解/盜版。</div>
     </a>
+    <a class="card" href="./nvdriver.html">
+      <div class="ic">🦀</div>
+      <div class="nm">nvdriver:Rust 寫的開源 NVIDIA 核心驅動(解鎖硬體)<span class="status ok">已建立</span></div>
+      <div class="mt">9 節 + 2 SVG · QuixiAI/Eric Hartford · #![no_std] Rust · MIT</div>
+      <div class="ds">clean-room、#![no_std] Rust 寫的 Linux 核心驅動,drop-in 取代 NVIDIA 閉源驅動:沿用未改的 CUDA/PyTorch/nvidia-smi 與官方 companion 模組(靠 MODVERSIONS 橋接),卻拿掉人為軟體鎖——P2P/ReBAR/GPUDirect RDMA/NVENC/CMP 礦卡算力/Ada Tensor/ECC/vGPU。V100 把 HBM2 從 877.5→1107MHz(+26.2% 頻寬、破 1TB/s),對官方 580 多項 +10~27%。拆相容層次、解鎖清單、Rust 核心衛生(零 memcpy、stack≤1KB、10/10 ABI)、四模組+parity、43 晶片矩陣但只有 Volta 上過真卡。它是站內逆向工程頁的硬核產物(reports/ 反組譯),並如實標超頻/授權風險。</div>
+    </a>
   </div>
 
   <!-- 群組 7：其他（巢狀子頁索引） -->
