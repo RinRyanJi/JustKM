@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>nvdriver:用 Rust 從零寫、解鎖硬體限制的開源 NVIDIA 核心驅動 · JustKM</title>
+  <style>
+    :root {
+      --canvas: #ffffff; --page: #fafaf9; --surface: #f6f5f4;
+      --ink: #1a1a1a; --charcoal: #37352f; --slate: #5d5b54; --steel: #787671; --stone: #a4a097; --muted: #bbb8b1;
+      --hairline: #e5e3df; --hairline-soft: #ede9e4; --hairline-strong: #c8c4be;
+      --primary: #5645d4; --primary-deep: #3a2a99; --on-primary: #ffffff;
+      --navy: #0a1530; --navy-mid: #1a2a52;
+      --link: #0075de;
+      --orange: #dd5b00; --pink: #ff64c8; --purple: #7b3ff2; --teal: #2a9d99; --green: #1aae39; --error: #e03131;
+      --tint-peach: #ffe8d4; --tint-rose: #fde0ec; --tint-mint: #d9f3e1; --tint-lavender: #e6e0f5; --tint-sky: #dcecfa; --tint-yellow: #fef7d6; --tint-gray: #f0eeec;
+      --code-bg: #f6f5f4;
+      --font-scale: 1;
+    }
+    html { font-size: calc(16px * var(--font-scale)); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: "Inter", -apple-system, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      background: var(--page); color: var(--charcoal); line-height: 1.75; min-height: 100vh; padding: 40px 20px 80px; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 980px; margin: 0 auto; }
+    .font-adjuster { position: fixed; top: 16px; right: 16px; z-index: 999; background: var(--canvas); border: 1px solid var(--hairline);
+      border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 4px; box-shadow: 0 4px 14px rgba(16,16,16,0.08); }
+    .font-adjuster button { background: #fff; border: 1px solid var(--hairline); color: var(--charcoal); width: 32px; height: 32px;
+      border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+    .font-adjuster button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .font-adjuster .fa-label { font-size: 0.6875rem; color: var(--stone); margin: 0 4px; letter-spacing: 0.5px; }
+    .font-adjuster .fa-value { font-size: 0.6875rem; color: var(--primary); font-weight: 700; min-width: 36px; text-align: center; font-family: 'SF Mono', monospace; }
+    .back-home { display: inline-block; margin-bottom: 20px; color: var(--primary); text-decoration: none; font-size: 0.875rem;
+      padding: 6px 14px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+    .back-home:hover { border-color: var(--primary); }
+    .hero { background: var(--navy); border-radius: 18px; padding: 40px 36px; margin-bottom: 26px; position: relative; overflow: hidden; box-shadow: 0 12px 30px rgba(10,21,48,0.16); }
+    .hero::after { content: ''; position: absolute; top: 22px; right: 30px; width: 130px; height: 60px;
+      background-image: radial-gradient(circle, #1aae39 6px, transparent 7px), radial-gradient(circle, #f5d75e 6px, transparent 7px), radial-gradient(circle, #2a9d99 6px, transparent 7px), radial-gradient(circle, #dd5b00 6px, transparent 7px);
+      background-position: 0 0, 34px 18px, 68px 2px, 100px 22px; background-repeat: no-repeat; opacity: .9; }
+    .hero h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.6px; margin-bottom: 8px; color: #fff; line-height: 1.3; }
+    .hero .sub { color: #b9c2d6; font-size: 0.9375rem; margin-bottom: 16px; }
+    .badge { display: inline-block; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 20px;
+      padding: 4px 12px; font-size: 0.7rem; color: #e7ebf3; margin-right: 6px; margin-bottom: 6px; }
+    .badge.blue { color: #bcd8ff; border-color: rgba(120,180,255,.4); }
+    .badge.green { color: #b6f0c4; border-color: rgba(60,200,120,.4); }
+    .badge.orange { color: #ffcf9e; border-color: rgba(255,160,80,.4); }
+    .toc { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 14px; padding: 18px 22px; margin-bottom: 26px; box-shadow: 0 1px 3px rgba(16,16,16,0.04); }
+    .toc-title { font-size: 0.72rem; font-weight: 700; color: var(--stone); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 4px; }
+    .toc a { color: var(--slate); text-decoration: none; font-size: 0.8125rem; padding: 5px 10px; border-radius: 7px; transition: all 0.15s; }
+    .toc a:hover { color: var(--primary); background: var(--tint-lavender); }
+    section { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 16px; padding: 28px 32px; margin-bottom: 22px; scroll-margin-top: 20px; box-shadow: 0 1px 3px rgba(16,16,16,0.03); }
+    section h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; letter-spacing: -0.3px; color: var(--ink); }
+    section h2 .num { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 7px; color: #fff; font-size: 0.8125rem; font-weight: 800; background: var(--primary); border-radius: 8px; }
+    section h3 { font-size: 1.0625rem; font-weight: 700; color: var(--primary); margin-top: 24px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+    section h4 { font-size: 0.875rem; font-weight: 700; color: var(--slate); margin-top: 18px; margin-bottom: 6px; }
+    section p { margin-bottom: 10px; color: var(--charcoal); font-size: 0.9rem; }
+    section ul, section ol { padding-left: 22px; margin-bottom: 14px; color: var(--charcoal); font-size: 0.9rem; }
+    section li { margin-bottom: 6px; }
+    section strong { color: var(--ink); }
+    section code { font-family: 'SF Mono', Menlo, monospace; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 0.82rem; }
+    th { text-align: left; background: var(--surface); color: var(--ink); padding: 9px 12px; border: 1px solid var(--hairline); font-weight: 700; overflow-wrap: anywhere; }
+    td { padding: 9px 12px; border: 1px solid var(--hairline); color: var(--slate); vertical-align: top; overflow-wrap: anywhere; }
+    tr:hover td { background: #fbfbfa; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 12px 0 18px; }
+    .table-wrap table { margin: 0; }
+    pre { background: #0d1526; border: 1px solid #22304e; border-radius: 10px; padding: 16px 18px; overflow-x: auto; margin: 10px 0 14px; font-size: 0.76rem; line-height: 1.62; color: #d7deee; font-family: 'SF Mono', Menlo, monospace; }
+    pre .cm { color: #7f8db0; }
+    pre .kw { color: #ffcf9e; }
+    pre .st { color: #b6f0c4; }
+    p code, li code, td code { background: var(--code-bg); border: 1px solid var(--hairline); padding: 1px 5px; border-radius: 4px; font-size: 0.78rem; color: var(--orange); }
+    .fig { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 16px; margin: 16px 0; text-align: center; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .fig svg { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; }
+    .figcap { font-size: 0.72rem; color: var(--stone); margin-top: 8px; text-align: center; }
+    .fig .scroll-hint { display: none; font-size: 0.68rem; color: var(--primary); margin-bottom: 8px; font-weight: 700; }
+    .callout { border-left: 3px solid var(--primary); background: var(--tint-lavender); padding: 13px 16px; border-radius: 0 10px 10px 0; margin: 12px 0 16px; font-size: 0.86rem; color: var(--charcoal); }
+    .callout.tip { border-left-color: var(--green); background: var(--tint-mint); }
+    .callout.warn { border-left-color: var(--orange); background: var(--tint-yellow); }
+    .callout.info { border-left-color: var(--primary); background: var(--tint-lavender); }
+    .callout strong { color: var(--ink); }
+    .footer { text-align: center; color: var(--stone); font-size: 0.75rem; margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--hairline); }
+    .footer a { color: var(--primary); text-decoration: none; }
+    .related { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px 20px; margin: 12px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .related a { color: var(--primary); text-decoration: none; font-size: 0.875rem; padding: 11px 15px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--canvas); transition: all 0.15s; display: block; }
+    .related a:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(86,69,212,0.10); }
+    .related .rel-title { color: var(--ink); font-weight: 700; }
+    .related .rel-sub { color: var(--stone); font-size: 0.75rem; margin-top: 2px; }
+    @media (max-width: 640px) {
+      body { padding: 22px 12px 60px; }
+      .container { max-width: 100%; }
+      section { padding: 20px 15px; }
+      .hero { padding: 26px 18px; }
+      .hero h1 { font-size: 1.18rem; }
+      .hero .sub { font-size: 0.84rem; }
+      section h2 { font-size: 1.12rem; }
+      .related { grid-template-columns: 1fr; }
+      .toc-grid { grid-template-columns: 1fr 1fr; }
+      .hero::after { display: none; }
+      .font-adjuster { top: 8px; right: 8px; padding: 4px 6px; }
+      .font-adjuster button { width: 28px; height: 28px; font-size: 12px; }
+      table { font-size: 0.78rem; }
+      th, td { padding: 7px 9px; }
+      .fig { padding: 10px 8px; }
+      .fig svg { min-width: 560px; }
+      .fig .scroll-hint { display: block; }
+      .table-wrap table { min-width: 540px; }
+      .table-wrap::before { content: "\2190 \5DE6\53F3\6ED1\52D5\770B\5B8C\6574\8868\683C \2192"; display: block; font-size: 0.68rem; color: var(--primary); font-weight: 700; margin-bottom: 6px; }
+    }
+    @media (max-width: 380px) { .toc-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="font-adjuster" role="group" aria-label="字級調整">
+  <button id="fa-dec" title="字級變小 (-)" aria-label="字級變小">A−</button>
+  <span class="fa-label">字級</span>
+  <span class="fa-value" id="fa-value">100%</span>
+  <button id="fa-inc" title="字級變大 (+)" aria-label="字級變大">A+</button>
+  <button id="fa-reset" title="重設 (100%)" aria-label="重設字級" style="font-size:11px;">⟲</button>
+</div>
+
+<div class="container">
+
+  <a class="back-home" href="./index.html">← 回到 AI 學習總目錄</a>
+
+  <div class="hero">
+    <h1>🦀 nvdriver:Rust 寫的開源 NVIDIA GPU 核心驅動(解鎖硬體限制)</h1>
+    <p class="sub"><code>nvdriver</code>(<code>nvidia_rs.ko</code>)是一個 <strong>clean-room、#![no_std] Rust</strong> 寫的 Linux 核心驅動,目標是當 NVIDIA 閉源核心驅動的 <strong>drop-in 替換</strong>——沿用你沒改過的 CUDA/PyTorch/nvidia-smi 等 userspace 與官方 companion 模組,卻把 NVIDIA 塞在閉源驅動裡的<strong>人為軟體鎖拿掉</strong>:跨消費級/資料中心卡的 P2P、預設開 Resizable BAR、GPUDirect RDMA、解鎖 NVENC、CMP 礦卡算力、V100 的 HBM2 超頻(+26.2% 頻寬)等。作者 Eric Hartford / QuixiAI,MIT。</p>
+    <div><span class="badge green">clean-room · #![no_std] Rust · MIT</span>
+      <span class="badge blue">drop-in 替換官方核心驅動 · 相容未改 CUDA</span>
+      <span class="badge orange">解鎖 P2P/ReBAR/RDMA/NVENC · V100 HBM2 +26%</span></div>
+  </div>
+
+  <nav class="toc">
+    <div class="toc-title">📑 目錄</div>
+    <div class="toc-grid">
+      <a href="#tldr">⓪ 一句話總結</a>
+      <a href="#dropin">① drop-in 替換:架構與相容</a>
+      <a href="#unlocks">② 它解鎖了什麼</a>
+      <a href="#v100">③ V100 重頭戲:超頻 + 效能</a>
+      <a href="#rust">④ 為什麼用 #![no_std] Rust</a>
+      <a href="#modules">⑤ 架構:四個模組 + parity</a>
+      <a href="#support">⑥ 支援範圍與驗證狀態</a>
+      <a href="#build">⑦ 建置 · 安裝 · 調參</a>
+      <a href="#notes">⑧ RE 脈絡 · 風險 · 重點 · 來源</a>
+    </div>
+  </nav>
+
+  <section id="tldr">
+    <h2><span class="num">⓪</span> 一句話總結</h2>
+    <p><strong>「把 NVIDIA 的閉源核心驅動,用 Rust 重寫成開源的,順便把它偷偷加的鎖拆掉。」</strong>你買的 GPU 其實硬體能做很多事,但 NVIDIA 在閉源驅動裡用軟體把一部分能力<strong>按產品分級鎖起來</strong>(例如消費卡不給 P2P、礦卡閹算力、NVENC 限會話數、V100 記憶體鎖在低頻)。nvdriver 是一個 clean-room(乾淨室、未抄原碼)重寫的核心驅動,<strong>你原本的 CUDA/PyTorch/nvidia-smi 一行都不用改</strong>就能換上它,然後這些人為限制就不見了。核心用 `#![no_std]` Rust 寫,通過嚴格的核心 ABI 稽核。作者 Eric Hartford(QuixiAI),MIT。</p>
+    <div class="callout info"><strong>它在這份筆記裡的位置:</strong>這是站內 <a href="./reverse-engineering.html" style="color:var(--link)">逆向工程</a> 概念頁的一個<strong>活生生、硬核的產物</strong>——它的 <code>reports/</code> 就是對 NVIDIA 580 驅動的反組譯筆記、<code>.rodata</code> 表與 struct offset。也和站內其他 Rust 系統級專案(<a href="./rdpbeacon.html" style="color:var(--link)">RDPBeacon</a>)同精神。GitHub <code>QuixiAI/nvdriver</code>。</div>
+  </section>
+
+  <section id="dropin">
+    <h2><span class="num">①</span> drop-in 替換:只換核心驅動,其餘照舊</h2>
+    <p>最關鍵的工程成就是<strong>相容性</strong>:nvdriver 只換掉「核心驅動」那一層,上面的 NVIDIA userspace 函式庫與旁邊的官方 companion 模組<strong>原封不動</strong>還能用。它靠精準的 <code>CONFIG_MODVERSIONS</code> 橋接讓官方 <code>nvidia-uvm.ko</code>/<code>nvidia-modeset.ko</code>/<code>nvidia-drm.ko</code> 接得上。</p>
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看完整圖 →</div>
+      <svg viewBox="0 0 720 250" role="img" aria-label="nvdriver 的替換層次：最上層是未修改的 NVIDIA userspace——libcuda.so、libnvidia-ml.so、nvidia-smi、NVENC/NVDEC、PyTorch、cuDNN、NCCL、llama.cpp,全部照用;中間層,nvdriver 的 nvidia_rs.ko(Rust #![no_std] 核心 + 最小 C shim)取代 NVIDIA 原本的閉源核心驅動;它旁邊透過精準的 CONFIG_MODVERSIONS 橋接,讓官方未修改的 nvidia-uvm.ko、nvidia-modeset.ko、nvidia-drm.ko 照常掛上;最底層是 GPU 硬體,nvdriver 不複製 NVIDIA 的人為軟體鎖,所以 P2P、ReBAR、RDMA、NVENC、記憶體頻率等硬體能力被放開。">
+        <defs><marker id="nv1" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#8a93ad"/></marker></defs>
+        <g font-family="sans-serif">
+          <rect x="40" y="16" width="640" height="46" rx="10" fill="#dcecfa" stroke="#0075de" stroke-width="1.5"/>
+          <text x="360" y="36" text-anchor="middle" font-size="9.5" font-weight="800" fill="#005bb0">未修改的 NVIDIA userspace(照用)</text>
+          <text x="360" y="52" text-anchor="middle" font-size="7.3" fill="#5d5b54">libcuda / libnvidia-ml / nvidia-smi / NVENC·NVDEC · PyTorch / cuDNN / NCCL / llama.cpp</text>
+          <text x="360" y="80" text-anchor="middle" font-size="7.6" fill="#787671">↕ 一樣的 ioctl / API,userspace 完全無感</text>
+          <rect x="40" y="92" width="400" height="66" rx="11" fill="#d9f3e1" stroke="#1aae39" stroke-width="1.9"/>
+          <text x="240" y="114" text-anchor="middle" font-size="10" font-weight="800" fill="#137a29">nvidia_rs.ko(nvdriver)</text>
+          <text x="240" y="131" text-anchor="middle" font-size="7.6" fill="#37352f">#![no_std] Rust 核心 + 最小 C shim</text>
+          <text x="240" y="146" text-anchor="middle" font-size="7.6" fill="#b34700">取代 NVIDIA 閉源核心驅動 · 不複製人為鎖</text>
+          <rect x="456" y="92" width="224" height="66" rx="11" fill="#fef7d6" stroke="#dd5b00" stroke-width="1.4"/>
+          <text x="568" y="112" text-anchor="middle" font-size="8.6" font-weight="700" fill="#b34700">官方 companion 模組(未改)</text>
+          <text x="568" y="128" text-anchor="middle" font-size="7.2" fill="#5d5b54">nvidia-uvm / modeset / drm.ko</text>
+          <text x="568" y="143" text-anchor="middle" font-size="7.2" fill="#787671">經 CONFIG_MODVERSIONS 橋接掛上</text>
+          <rect x="40" y="188" width="640" height="46" rx="10" fill="#e6e0f5" stroke="#5645d4" stroke-width="1.6"/>
+          <text x="360" y="208" text-anchor="middle" font-size="9.5" font-weight="800" fill="#3a2a99">GPU 硬體(Maxwell → Blackwell / Rubin)</text>
+          <text x="360" y="224" text-anchor="middle" font-size="7.3" fill="#5d5b54">人為鎖拿掉 → P2P / ReBAR / RDMA / NVENC / 記憶體頻率等硬體能力放開</text>
+          <g stroke="#8a93ad" stroke-width="1.6" fill="none" marker-end="url(#nv1)">
+            <path d="M240,62 L240,90"/><path d="M240,158 L240,186"/>
+            <path d="M568,62 L568,90"/><path d="M568,158 L470,186"/>
+          </g>
+        </g>
+      </svg>
+      <div class="figcap">▲ 精髓:換的是「核心驅動」這一層;上面的 CUDA 生態、旁邊的官方 UVM/modeset/drm 都不動。所以你不是換一整套新生態,而是<strong>把中間那顆被上鎖的齒輪換成開源、不上鎖的版本</strong>。</div>
+    </div>
+  </section>
+
+  <section id="unlocks">
+    <h2><span class="num">②</span> 它解鎖了什麼</h2>
+    <p>這些在官方閉源驅動裡被「產品分級/晶片組」軟體鎖擋住,nvdriver 因為不複製那些鎖,硬體本來的能力就回來了:</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>解鎖項</th><th>意思</th></tr></thead>
+      <tbody>
+        <tr><td><strong>PCIe & Dynamic BAR1 P2P</strong></td><td>GPU 之間直接互傳(含消費卡),不再只有特定資料中心卡能用(可選 PCIe P2P Atomics)</td></tr>
+        <tr><td><strong>Resizable BAR1(預設開)</strong></td><td>CPU 一次看到整片 VRAM,大傳輸更有效率</td></tr>
+        <tr><td><strong>GPUDirect RDMA / dma-buf P2PDMA</strong></td><td>網卡/其他裝置直接讀寫 GPU 記憶體,走原生 Linux 路徑</td></tr>
+        <tr><td><strong>NVENC 無限制</strong></td><td>解除編碼器同時會話數上限與遙測限制</td></tr>
+        <tr><td><strong>CMP 礦卡算力全解</strong></td><td>把 CMP 100-210 / 170HX…30HX 這些閹割算力的礦卡放回完整 compute</td></tr>
+        <tr><td><strong>Ada SM Speed-Select Tensor</strong></td><td>RTX 40 系的 FP32-accumulate Tensor Core 解鎖(<code>unlock_ada_tensor=1</code>)</td></tr>
+        <tr><td><strong>非特權硬體 profiling</strong></td><td>非 root 也能用 <code>ncu</code>/<code>nsys</code>/CUPTI 硬體計數器(預設開)</td></tr>
+        <tr><td><strong>零重啟 ECC 開關 / vGPU·SR-IOV</strong></td><td>動態切 ECC 不用刷 InfoROM;vGPU 不需 CPUID 或 GRID 授權計時器</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout info">這些「鎖」是怎麼找出來的?靠對 NVIDIA <code>580.178.04</code> 驅動的逆向工程(反組譯 + <code>.rodata</code> 表 + struct offset),成果記在 repo 的 <code>reports/</code> 與 <code>docs/blog-nvidia-artificial-restrictions.md</code>——這是 <a href="./reverse-engineering.html" style="color:var(--link)">逆向工程</a> 的典型正當用途:互通與拿回自己硬體的控制權。</div>
+  </section>
+
+  <section id="v100">
+    <h2><span class="num">③</span> V100 重頭戲:HBM2 超頻 + 對官方效能</h2>
+    <p>最亮眼的實測在 <strong>Tesla V100(GV100)</strong>:nvdriver 把 HBM2 記憶體從原廠鎖的 <code>877.5 MHz</code> 安全拉到 <strong><code>1107 MHz</code></strong>(V100S 原廠規格,+26.2% 頻寬),加上動態 P0 boost。這不是亂超——有逐分割區鎖定驗證、出錯自動回滾、卸載時乾淨還原。對官方閉源 <code>580.178.04</code> 的頭對頭(同一張卡、同 VFIO VM):</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>基準</th><th>官方 580.178.04</th><th>nvdriver</th><th>差距</th></tr></thead>
+      <tbody>
+        <tr><td>PyTorch STREAM Triad</td><td>821.85 GB/s</td><td><strong>1,041.72 GB/s</strong></td><td><strong>+26.8%(破 1 TB/s)</strong></td></tr>
+        <tr><td>HBM2 D2D Copy</td><td>819.01 GB/s</td><td>1,013.65 GB/s</td><td>+23.8%</td></tr>
+        <tr><td>FP16 Tensor GEMM(8192³)</td><td>97.69 TFLOPS</td><td>107.17 TFLOPS</td><td>+9.7%</td></tr>
+        <tr><td>llama.cpp pp512</td><td>31,067 tok/s</td><td>34,884 tok/s</td><td>+12.3%</td></tr>
+        <tr><td>PCIe Pinned H2D/D2H</td><td>12.39/13.16 GB/s</td><td>12.40/13.16 GB/s</td><td>100% parity</td></tr>
+      </tbody>
+    </table></div>
+    <p>整機 <strong>8× V100-SXM2-32GB</strong> 上:HBM2 STREAM Triad 聚合 <strong>8.33 TB/s</strong>、8-GPU NCCL AllReduce 59.71 GB/s BusBW(<code>max_err=0.0</code>)、同時 FP16 GEMM 聚合 776 TFLOPS。這台是拿來跑大模型訓練/推論的,帶寬 +26% 很實在。V100 HBM2 解鎖由 <a href="https://github.com/arikamidotnet" style="color:var(--link)">arikamidotnet</a> 與 FBR-ROM 的硬體研究促成。</p>
+  </section>
+
+  <section id="rust">
+    <h2><span class="num">④</span> 為什麼用 #![no_std] Rust</h2>
+    <p>核心驅動跑在 kernel 裡,一個記憶體錯誤就是整台當機甚至安全漏洞。nvdriver 用<strong>純 <code>#![no_std]</code> Rust</strong> 寫核心(不依賴標準庫),靜態連進一個最小的 Linux C shim,並通過一套嚴格的<strong>核心 ABI 稽核(自稱 10/10)</strong>:</p>
+    <ul>
+      <li>零 GOT 重定位、零 SIMD/x87、零 <code>memcpy</code>/<code>memset</code>/<code>memmove</code>、零 unwind section。</li>
+      <li>每個 stack frame <strong>≤ 1,024 bytes</strong>(kernel stack 很小,爆堆疊會出大事)。</li>
+      <li>899 個 Rust 單元/oracle 測試通過。</li>
+    </ul>
+    <div class="callout tip"><strong>為什麼這很重要:</strong>這些限制不是龜毛——它們是「能不能安全跑在 kernel 裡」的硬門檻。Rust 的型別與借用檢查在這種低階、無 GC、不能崩的環境裡,正好把一大類記憶體錯誤擋在編譯期。這也是為什麼 Linux kernel 近年開始納入 Rust。</div>
+  </section>
+
+  <section id="modules">
+    <h2><span class="num">⑤</span> 架構:四個核心模組 + 子系統 parity</h2>
+    <p>它不是一顆大 .ko,而是像官方那樣拆成<strong>四個獨立模組</strong>,並宣稱達到對官方 <code>580.178.04</code> 的高度子系統對等:</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>模組</th><th>職責</th></tr></thead>
+      <tbody>
+        <tr><td><code>nvidia_rs.ko</code></td><td>核心驅動(整合 UVM);Rust 核心 + C shim</td></tr>
+        <tr><td><code>nvidia_rs_modeset.ko</code></td><td>顯示模式設定(<code>/dev/nvidia-rs-modeset</code>)</td></tr>
+        <tr><td><code>nvidia_rs_drm.ko</code></td><td>Linux DRM GEM/PRIME/KMS(<code>/dev/dri/renderD*</code>)</td></tr>
+        <tr><td><code>nvidia_rs_peermem.ko</code></td><td>GPUDirect RDMA peermem 橋接</td></tr>
+      </tbody>
+    </table></div>
+    <p>parity 數字(README 自報):<strong>100% Linux UVM ioctl(73/73)</strong>、<strong>2,096/2,096 RM controls</strong> dispatched。移植的子系統橫跨 compute/排程/sync(CILP/GFXP preempt、L2、dma_fence)、記憶體/UVM/P2P(HMM、dma-buf P2PDMA)、遙測/除錯(HWPM、cuda-gdb、GSP CrashCat decoder、完整 <code>/proc/driver/nvidia/</code>)、電源/散熱/互連(PMU task stack、LPWR、NVLink 2.0、NVSwitch),到顯示/媒體/資料中心(KMS、DP AUX、HDCP、NVDEC/NVENC、MIG、SR-IOV/vGPU)。另有兩個 <code>CONFIG_MODVERSIONS</code> 橋接模組接官方 UVM/modeset。</p>
+  </section>
+
+  <section id="support">
+    <h2><span class="num">⑥</span> 支援範圍與驗證狀態(看清楚這點)</h2>
+    <p>它宣稱覆蓋 <strong>Maxwell 到 Blackwell/Rubin 的 43 晶片矩陣</strong>,但<strong>實際在真實矽上驗證過的目前只有 Volta</strong>:</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>家族</th><th>代表卡</th><th>狀態</th></tr></thead>
+      <tbody>
+        <tr><td>Volta(GV100)</td><td>Tesla V100 PCIe/SXM2、Quadro GV100、Titan V、CMP 100-210</td><td><strong>✅ 真實矽驗證(0-diff)</strong>:8× V100-SXM2-32GB</td></tr>
+        <tr><td>Maxwell / Pascal</td><td>GTX 750–1080Ti、Tesla M/P 系</td><td>⚠️ Rust HAL 已實作、Unicorn 離線驗證,<strong>尚未上真卡</strong></td></tr>
+        <tr><td>Turing→Blackwell→Rubin</td><td>RTX 20/30/40/50、A100、H100/H200、B100/B200、GR100、CMP HX 系</td><td>⚠️ GSP-RM + MMU HAL 已接線、離線驗證,<strong>尚未上真卡</strong></td></tr>
+      </tbody>
+    </table></div>
+    <p>平台:<strong>x86_64 與 ARM64</strong>(RK3588、Ampere Altra、Apple Silicon Linux,帶顯式非一致 DMA cache sync);<strong>只支援獨立 PCIe GPU</strong>,Tegra 整合 SoC(Jetson Orin/Thor)不支援。</p>
+    <div class="callout warn"><strong>務必理解驗證邊界:</strong>除了 Volta,其餘家族都是「離線 oracle 驗證、等真卡」的狀態。所以若你不是 V100,把它當<strong>很有前景但未經你那張卡實測</strong>的東西看——別直接上生產。</div>
+  </section>
+
+  <section id="build">
+    <h2><span class="num">⑦</span> 建置 · 安裝 · 調參</h2>
+    <pre><code><span class="cm"># 建置 nvidia_rs.ko + 跑 30 步單元/oracle/QEMU/核心衛生關卡</span>
+sh tools/validate_all.sh
+<span class="cm"># ARM64 / SBC</span>
+ARCH=arm64 make modules
+<span class="cm"># 安裝(支援 Secure Boot MOK 簽章;V100 上另裝 volta-forever 以相容 CUDA 13)</span>
+./install.sh</code></pre>
+    <p>關鍵可調參數(<code>/etc/modprobe.d/nvidia_rs.conf</code>,部分可執行期寫 sysfs 熱調):</p>
+    <ul>
+      <li><code>v100_hbm_ndiv=82</code>(預設)— GV100 HBM2 clock divider(82=1107MHz/+26.2%,0=stock 877.5MHz);<strong>執行期可寫</strong>。</li>
+      <li><code>v100_p0_gpc_ndiv=190</code> — 動態 P0 boost GPC divider,無電壓調升時自動封頂 172(1290MHz);可透過 <code>/sys/module/nvidia_rs/parameters/…</code> 熱調。</li>
+      <li><code>dyn_bar1_p2p=1</code>、<code>enable_resizable_bar=1</code>、<code>unpriv_profiling=1</code>、<code>live_pci_irq=1</code>(皆預設開);<code>disable_ecc=0</code>、<code>unlock_ada_tensor=0</code>(opt-in)。</li>
+    </ul>
+    <p>每顆 GPU 還會開一個原生 Linux <code>/sys/class/hwmon</code> 感測節點(<code>name=nvdriver</code>),溫度/功耗/頻率/使用率給 <code>lm-sensors</code>/<code>btop</code>/<code>nvtop</code>/Prometheus <code>node_exporter</code> 直接讀,不需 <code>libnvidia-ml.so</code>。</p>
+  </section>
+
+  <section id="notes">
+    <h2><span class="num">⑧</span> RE 脈絡 · 風險 · 重點 · 來源</h2>
+    <div class="callout warn"><strong>怎麼看它(風險與界線):</strong>(1) 這是<strong>clean-room 逆向工程</strong>的產物——合法性建立在「未抄原碼、為互通與控制自己硬體」上,但它繞過的是 NVIDIA 的產品分級策略,牽涉其驅動授權/EULA 的灰色地帶,商用或在受管環境請自行評估。(2) <strong>超頻與放開限制有硬體風險</strong>:拉 HBM2 頻率、動電壓、解 ECC 都可能影響穩定性或壽命(專案有鎖定驗證/回滾/熱守衛來降風險,但風險非零)。(3) <strong>驗證邊界</strong>:只有 V100 上過真卡,其餘等實測——先在<strong>可丟棄的 VFIO VM</strong> 裡試(repo 附 harness)。工具中立,責任在使用者。</div>
+    <h3>七個帶得走的重點</h3>
+    <ol>
+      <li>用 <strong>#![no_std] Rust clean-room 重寫</strong>的開源 NVIDIA 核心驅動,drop-in 換官方閉源驅動。</li>
+      <li>相容<strong>未修改的 CUDA 生態 + 官方 companion 模組</strong>(靠 MODVERSIONS 橋接)。</li>
+      <li>拿掉<strong>人為軟體鎖</strong>:P2P/ReBAR/RDMA/NVENC/CMP 礦卡/Ada Tensor/ECC/vGPU。</li>
+      <li>V100 把 HBM2 從 877.5→<strong>1107MHz(+26.2% 頻寬,破 1TB/s)</strong>,對官方多項 +10~27%。</li>
+      <li>核心衛生嚴格:零 SIMD/零 memcpy、stack frame ≤1KB、通過 10/10 ABI 稽核、899 測試。</li>
+      <li>四模組 + 高 parity(UVM 73/73、RM controls 2096/2096);x86_64 + ARM64,不支援 Tegra。</li>
+      <li><strong>只有 Volta 上過真卡</strong>,其餘離線驗證待實測;<strong>clean-room RE 產物、超頻有風險</strong>。MIT。</li>
+    </ol>
+    <div class="related">
+      <a href="./reverse-engineering.html">
+        <div class="rel-title">🧩 逆向工程入門</div>
+        <div class="rel-sub">nvdriver 正是 RE 的硬核產物(reports/ 反組譯)</div>
+      </a>
+      <a href="./rdpbeacon.html">
+        <div class="rel-title">🖱️ RDPBeacon</div>
+        <div class="rel-sub">另一個 Rust 系統級專案</div>
+      </a>
+      <a href="./pdf-inspector.html">
+        <div class="rel-title">📄 pdf-inspector</div>
+        <div class="rel-sub">同為 Rust 打造的高效能基礎件</div>
+      </a>
+      <a href="./index.html">
+        <div class="rel-title">📚 AI 學習總目錄</div>
+        <div class="rel-sub">learn 區所有單元</div>
+      </a>
+    </div>
+    <div class="callout info" style="margin-top:14px;">
+      <strong>來源:</strong>整理自 GitHub 倉庫 <a href="https://github.com/QuixiAI/nvdriver" style="color:var(--link)">QuixiAI/nvdriver</a>(MIT,Eric Hartford)的 README(含相容性、解鎖清單、V100 超頻與效能對照表、Rust 核心衛生、四模組與子系統 parity、支援矩陣與驗證狀態、建置與參數)。效能數字與 parity 計數均為<strong>專案自報的實測/離線驗證</strong>(對官方 580.178.04,8× V100 實機;非 Volta 家族為離線 oracle 驗證、尚未上真卡),當量級與聲明參考。授權/硬體/超頻風險一節為本站補充提醒。本頁為中立技術整理。</div>
+  </section>
+
+
+  <div class="footer">
+    <p>JustKM · AI 學習總目錄 · <a href="./index.html">← 回到 learn</a></p>
+  </div>
+
+</div>
+
+<script>
+  (function() {
+    const KEY = 'justkm-font-scale';
+    const STEP = 0.1, MIN = 0.7, MAX = 1.6, DEFAULT = 1.0;
+    const root = document.documentElement;
+    const valEl = document.getElementById('fa-value');
+    function apply(scale) {
+      scale = Math.max(MIN, Math.min(MAX, scale));
+      scale = Math.round(scale * 100) / 100;
+      root.style.setProperty('--font-scale', scale);
+      valEl.textContent = Math.round(scale * 100) + '%';
+      try { localStorage.setItem(KEY, scale); } catch(e) {}
+    }
+    let saved = DEFAULT;
+    try { const v = localStorage.getItem(KEY); if (v) saved = parseFloat(v) || DEFAULT; } catch(e) {}
+    apply(saved);
+    document.getElementById('fa-dec').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); });
+    document.getElementById('fa-inc').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); });
+    document.getElementById('fa-reset').addEventListener('click', () => apply(DEFAULT));
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === '+' || e.key === '=')) { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '-') { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '0') { e.preventDefault(); apply(DEFAULT); }
+    });
+  })();
+</script>
+
+</body>
+</html>
