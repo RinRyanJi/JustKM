@@ -533,6 +533,12 @@
       <div class="mt">9 節 + 4 SVG · 新手向實作 · NavBot-EN01 · ESP32</div>
       <div class="ds">Frank Fu 的新手向教學:用預製 3D 列印件 + ESP32 + STS3032 伺服 + 無刷馬達組一台會自平衡的輪腿機器人。本質是「能升降的兩輪自平衡車(倒立擺)」。整理組裝六步、校正→韌體→測試、除錯與效能,補上自平衡控制原理,並和 Microduck 的 RL 路線對照(經典回授控制 vs 強化學習)。</div>
     </a>
+    <a class="card" href="./jumper-crab-robot.html">
+      <div class="ic">🦀</div>
+      <div class="nm">Jumper:22-DoF 螃蟹機器人的 AI 工具包<span class="status ok">已建立</span></div>
+      <div class="mt">9 節 + 2 SVG · KingKongRobotics · MuJoCo RL · Apache-2.0</div>
+      <div class="ds">22 自由度螃蟹機器人(RK3576、6 TOPS NPU、dToF、雙表情螢幕)的 AI 工具包:在 AI 編碼助手裡用「一句話」給它做外觀(.skin)、訓動作(.app)、建場景(.map)。動作是 RL 訓出來的(mjlab+rsl_rl PPO,同碼跑 MuJoCo Warp GPU / 原生 MuJoCo CPU 雙後端)→ ONNX→RKNN 板載 NPU → 打包 .app bundle(共用 Rust 控制器,board/web/mjlab 三 host 同吃)。含硬體規格、三工作流、jumper-design 的 agent 守則(先給候選等你選),並誠實標真機邊界(RKNN 未上板、1kHz 控制迴圈未驅真馬達)。同 Microduck 的 sim2real RL 路線。</div>
+    </a>
     <a class="card" href="./microduck.html">
       <div class="ic">🦆</div>
       <div class="nm">Microduck：用 RL 走路的迷你雙足機器人大腦<span class="status ok">已建立</span></div>

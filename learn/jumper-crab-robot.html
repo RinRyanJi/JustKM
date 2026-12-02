@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Jumper:22 自由度螃蟹機器人 + 「一句話做外觀/動作/場景」的 AI 工具包 · JustKM</title>
+  <style>
+    :root {
+      --canvas: #ffffff; --page: #fafaf9; --surface: #f6f5f4;
+      --ink: #1a1a1a; --charcoal: #37352f; --slate: #5d5b54; --steel: #787671; --stone: #a4a097; --muted: #bbb8b1;
+      --hairline: #e5e3df; --hairline-soft: #ede9e4; --hairline-strong: #c8c4be;
+      --primary: #5645d4; --primary-deep: #3a2a99; --on-primary: #ffffff;
+      --navy: #0a1530; --navy-mid: #1a2a52;
+      --link: #0075de;
+      --orange: #dd5b00; --pink: #ff64c8; --purple: #7b3ff2; --teal: #2a9d99; --green: #1aae39; --error: #e03131;
+      --tint-peach: #ffe8d4; --tint-rose: #fde0ec; --tint-mint: #d9f3e1; --tint-lavender: #e6e0f5; --tint-sky: #dcecfa; --tint-yellow: #fef7d6; --tint-gray: #f0eeec;
+      --code-bg: #f6f5f4;
+      --font-scale: 1;
+    }
+    html { font-size: calc(16px * var(--font-scale)); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: "Inter", -apple-system, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      background: var(--page); color: var(--charcoal); line-height: 1.75; min-height: 100vh; padding: 40px 20px 80px; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 980px; margin: 0 auto; }
+    .font-adjuster { position: fixed; top: 16px; right: 16px; z-index: 999; background: var(--canvas); border: 1px solid var(--hairline);
+      border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 4px; box-shadow: 0 4px 14px rgba(16,16,16,0.08); }
+    .font-adjuster button { background: #fff; border: 1px solid var(--hairline); color: var(--charcoal); width: 32px; height: 32px;
+      border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+    .font-adjuster button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .font-adjuster .fa-label { font-size: 0.6875rem; color: var(--stone); margin: 0 4px; letter-spacing: 0.5px; }
+    .font-adjuster .fa-value { font-size: 0.6875rem; color: var(--primary); font-weight: 700; min-width: 36px; text-align: center; font-family: 'SF Mono', monospace; }
+    .back-home { display: inline-block; margin-bottom: 20px; color: var(--primary); text-decoration: none; font-size: 0.875rem;
+      padding: 6px 14px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+    .back-home:hover { border-color: var(--primary); }
+    .hero { background: var(--navy); border-radius: 18px; padding: 40px 36px; margin-bottom: 26px; position: relative; overflow: hidden; box-shadow: 0 12px 30px rgba(10,21,48,0.16); }
+    .hero::after { content: ''; position: absolute; top: 22px; right: 30px; width: 130px; height: 60px;
+      background-image: radial-gradient(circle, #dd5b00 6px, transparent 7px), radial-gradient(circle, #f5d75e 6px, transparent 7px), radial-gradient(circle, #2a9d99 6px, transparent 7px), radial-gradient(circle, #5645d4 6px, transparent 7px);
+      background-position: 0 0, 34px 18px, 68px 2px, 100px 22px; background-repeat: no-repeat; opacity: .9; }
+    .hero h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.6px; margin-bottom: 8px; color: #fff; line-height: 1.3; }
+    .hero .sub { color: #b9c2d6; font-size: 0.9375rem; margin-bottom: 16px; }
+    .badge { display: inline-block; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 20px;
+      padding: 4px 12px; font-size: 0.7rem; color: #e7ebf3; margin-right: 6px; margin-bottom: 6px; }
+    .badge.blue { color: #bcd8ff; border-color: rgba(120,180,255,.4); }
+    .badge.green { color: #b6f0c4; border-color: rgba(60,200,120,.4); }
+    .badge.orange { color: #ffcf9e; border-color: rgba(255,160,80,.4); }
+    .toc { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 14px; padding: 18px 22px; margin-bottom: 26px; box-shadow: 0 1px 3px rgba(16,16,16,0.04); }
+    .toc-title { font-size: 0.72rem; font-weight: 700; color: var(--stone); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 4px; }
+    .toc a { color: var(--slate); text-decoration: none; font-size: 0.8125rem; padding: 5px 10px; border-radius: 7px; transition: all 0.15s; }
+    .toc a:hover { color: var(--primary); background: var(--tint-lavender); }
+    section { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 16px; padding: 28px 32px; margin-bottom: 22px; scroll-margin-top: 20px; box-shadow: 0 1px 3px rgba(16,16,16,0.03); }
+    section h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; letter-spacing: -0.3px; color: var(--ink); }
+    section h2 .num { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 7px; color: #fff; font-size: 0.8125rem; font-weight: 800; background: var(--primary); border-radius: 8px; }
+    section h3 { font-size: 1.0625rem; font-weight: 700; color: var(--primary); margin-top: 24px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+    section h4 { font-size: 0.875rem; font-weight: 700; color: var(--slate); margin-top: 18px; margin-bottom: 6px; }
+    section p { margin-bottom: 10px; color: var(--charcoal); font-size: 0.9rem; }
+    section ul, section ol { padding-left: 22px; margin-bottom: 14px; color: var(--charcoal); font-size: 0.9rem; }
+    section li { margin-bottom: 6px; }
+    section strong { color: var(--ink); }
+    section code { font-family: 'SF Mono', Menlo, monospace; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 0.82rem; }
+    th { text-align: left; background: var(--surface); color: var(--ink); padding: 9px 12px; border: 1px solid var(--hairline); font-weight: 700; overflow-wrap: anywhere; }
+    td { padding: 9px 12px; border: 1px solid var(--hairline); color: var(--slate); vertical-align: top; overflow-wrap: anywhere; }
+    tr:hover td { background: #fbfbfa; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 12px 0 18px; }
+    .table-wrap table { margin: 0; }
+    pre { background: #0d1526; border: 1px solid #22304e; border-radius: 10px; padding: 16px 18px; overflow-x: auto; margin: 10px 0 14px; font-size: 0.76rem; line-height: 1.62; color: #d7deee; font-family: 'SF Mono', Menlo, monospace; }
+    pre .cm { color: #7f8db0; }
+    pre .kw { color: #ffcf9e; }
+    pre .st { color: #b6f0c4; }
+    p code, li code, td code { background: var(--code-bg); border: 1px solid var(--hairline); padding: 1px 5px; border-radius: 4px; font-size: 0.78rem; color: var(--orange); }
+    .fig { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 16px; margin: 16px 0; text-align: center; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .fig svg { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; }
+    .figcap { font-size: 0.72rem; color: var(--stone); margin-top: 8px; text-align: center; }
+    .fig .scroll-hint { display: none; font-size: 0.68rem; color: var(--primary); margin-bottom: 8px; font-weight: 700; }
+    .callout { border-left: 3px solid var(--primary); background: var(--tint-lavender); padding: 13px 16px; border-radius: 0 10px 10px 0; margin: 12px 0 16px; font-size: 0.86rem; color: var(--charcoal); }
+    .callout.tip { border-left-color: var(--green); background: var(--tint-mint); }
+    .callout.warn { border-left-color: var(--orange); background: var(--tint-yellow); }
+    .callout.info { border-left-color: var(--primary); background: var(--tint-lavender); }
+    .callout strong { color: var(--ink); }
+    .footer { text-align: center; color: var(--stone); font-size: 0.75rem; margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--hairline); }
+    .footer a { color: var(--primary); text-decoration: none; }
+    .related { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px 20px; margin: 12px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .related a { color: var(--primary); text-decoration: none; font-size: 0.875rem; padding: 11px 15px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--canvas); transition: all 0.15s; display: block; }
+    .related a:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(86,69,212,0.10); }
+    .related .rel-title { color: var(--ink); font-weight: 700; }
+    .related .rel-sub { color: var(--stone); font-size: 0.75rem; margin-top: 2px; }
+    @media (max-width: 640px) {
+      body { padding: 22px 12px 60px; }
+      .container { max-width: 100%; }
+      section { padding: 20px 15px; }
+      .hero { padding: 26px 18px; }
+      .hero h1 { font-size: 1.18rem; }
+      .hero .sub { font-size: 0.84rem; }
+      section h2 { font-size: 1.12rem; }
+      .related { grid-template-columns: 1fr; }
+      .toc-grid { grid-template-columns: 1fr 1fr; }
+      .hero::after { display: none; }
+      .font-adjuster { top: 8px; right: 8px; padding: 4px 6px; }
+      .font-adjuster button { width: 28px; height: 28px; font-size: 12px; }
+      table { font-size: 0.78rem; }
+      th, td { padding: 7px 9px; }
+      .fig { padding: 10px 8px; }
+      .fig svg { min-width: 560px; }
+      .fig .scroll-hint { display: block; }
+      .table-wrap table { min-width: 540px; }
+      .table-wrap::before { content: "\2190 \5DE6\53F3\6ED1\52D5\770B\5B8C\6574\8868\683C \2192"; display: block; font-size: 0.68rem; color: var(--primary); font-weight: 700; margin-bottom: 6px; }
+    }
+    @media (max-width: 380px) { .toc-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="font-adjuster" role="group" aria-label="字級調整">
+  <button id="fa-dec" title="字級變小 (-)" aria-label="字級變小">A−</button>
+  <span class="fa-label">字級</span>
+  <span class="fa-value" id="fa-value">100%</span>
+  <button id="fa-inc" title="字級變大 (+)" aria-label="字級變大">A+</button>
+  <button id="fa-reset" title="重設 (100%)" aria-label="重設字級" style="font-size:11px;">⟲</button>
+</div>
+
+<div class="container">
+
+  <a class="back-home" href="./index.html">← 回到 AI 學習總目錄</a>
+
+  <div class="hero">
+    <h1>🦀 Jumper:22 自由度螃蟹機器人的 AI 工具包</h1>
+    <p class="sub">KingKong Robotics 的 <strong>22 自由度螃蟹機器人</strong> Jumper,這個 repo 是它的「AI 工具包」:在 AI 編碼助手裡打開,用<strong>一句話</strong>就能幫它設計外觀(匯出 <code>.skin</code>)、訓練動作(RL 訓練→回放→打包 <code>.app</code>)、或建場景(匯出 <code>.map</code>)。動作訓練建立在 <strong>MuJoCo / mjlab / rsl_rl(PPO)</strong> 上,匯出 ONNX→RKNN 跑在板載 6 TOPS NPU。Apache-2.0。</p>
+    <div><span class="badge orange">22-DoF 螃蟹機器人 · RK3576 · Apache-2.0</span>
+      <span class="badge blue">一句話 → .skin / .app / .map</span>
+      <span class="badge green">RL 訓練 MuJoCo+mjlab+rsl_rl · ONNX→RKNN</span></div>
+  </div>
+
+  <nav class="toc">
+    <div class="toc-title">📑 目錄</div>
+    <div class="toc-grid">
+      <a href="#tldr">⓪ 一句話總結</a>
+      <a href="#hw">① 硬體規格</a>
+      <a href="#workflows">② 三條「一句話」工作流</a>
+      <a href="#train">③ 動作怎麼訓練(RL 管線)</a>
+      <a href="#deploy">④ 從 checkpoint 到機器人(.app)</a>
+      <a href="#design">⑤ 外觀與場景:jumper-design</a>
+      <a href="#model">⑥ 模型本身與場景</a>
+      <a href="#status">⑦ 專案狀態與邊界(誠實)</a>
+      <a href="#notes">⑧ 重點 · 關聯 · 來源</a>
+    </div>
+  </nav>
+
+  <section id="tldr">
+    <h2><span class="num">⓪</span> 一句話總結</h2>
+    <p><strong>一隻 22 自由度的螃蟹機器人,配一套「用一句話就能給它做東西」的 AI 工具包。</strong>你把這個 repo 在 AI 編碼助手裡打開,說「幫 Jumper 設計一個暖沙遊俠外觀」就得到一個 <code>.skin</code>;說「訓練一個穩定的三足步態,回放評估後打包」就跑完 RL 訓練、回放、匯出成一個可部署的 <code>.app</code>;說「做一個公園地形場景」就得到一個 <code>.map</code>。動作不是手刻動畫,是用 <strong>MuJoCo + mjlab + rsl_rl(PPO)強化學習訓出來的策略</strong>,再匯出到板載 NPU 跑。</p>
+    <div class="callout info"><strong>它在這份筆記裡的位置:</strong>兩條線交會——(1) 和 <a href="./microduck.html" style="color:var(--link)">Microduck</a>(RL 雙足,MuJoCo+PPO sim2real)是同一套<strong>強化學習機器人管線</strong>;(2) 和 <a href="./machine-skill.html" style="color:var(--link)">Machine Skill</a>、<a href="./crucible-ai-3d-engine.html" style="color:var(--link)">Crucible</a>、<a href="./ohmygame.html" style="color:var(--link)">OhMyGame</a> 是同一種<strong>「一句話 → 產出 artifact」的 AI 創作模式</strong>,只是這裡的成品會跑在一隻真的螃蟹上。GitHub <code>KingKongRobotics/jumper</code>,Apache-2.0。</div>
+  </section>
+
+  <section id="hw">
+    <h2><span class="num">①</span> 硬體規格</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>類別</th><th>規格</th></tr></thead>
+      <tbody>
+        <tr><td>本體</td><td>400 × 400 × 200 mm,1.8 kg(工程原型 2.8 kg),最大抓取 1 kg,僅室內用</td></tr>
+        <tr><td>運動</td><td><strong>22 顆觸覺伺服(tactile servo)</strong> → 22 自由度</td></tr>
+        <tr><td>運算</td><td><strong>Rockchip RK3576</strong>:8 核(4×A72@2.2G + 4×A53@2.0G)、<strong>NPU 6 TOPS(INT8)</strong>、4 GB RAM、64 GB 儲存</td></tr>
+        <tr><td>感測</td><td>6 軸 IMU;<strong>dToF 深度</strong>(54×42 陣列、2,268 測距點/幀、55°×42° FoV、5cm–8.8m);5MP 相機(162° 對角)</td></tr>
+        <tr><td>互動</td><td><strong>2 × 0.9" 圓形 TFT 表情螢幕</strong>、2 喇叭、4 MEMS 麥克風</td></tr>
+        <tr><td>連線 / 電源</td><td>Wi-Fi 5 + BT 5.0;25.2V 3000mAh 可拆鋰電;USB-C PD 3.1 最高 140W 充電</td></tr>
+      </tbody>
+    </table></div>
+    <p>它不是純工業臂,而是個有表情螢幕、相機、麥克風、深度感測的<strong>互動型桌面機器人</strong>——運算與感測都夠跑板上推論(6 TOPS NPU 專為跑 RL 策略 ONNX/RKNN)。</p>
+  </section>
+
+  <section id="workflows">
+    <h2><span class="num">②</span> 三條「一句話」工作流</h2>
+    <p>工具包把「給機器人做東西」拆成三個路由,每個都是一句自然語言 → 一個標準化的檔案格式:</p>
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看完整圖 →</div>
+      <svg viewBox="0 0 720 210" role="img" aria-label="三條一句話工作流:你的一句話描述先被路由成三種之一。外觀路由→AI 設計外觀(先給你幾個設計候選、你選定後才建模)→匯出 .skin(display-only 全機 URDF/MJCF + 顯示網格 + 顏色覆蓋）。動作路由→用 RL 訓練策略→回放評估→打包成 .app。場景路由→蒐集地形/道具/生成點→建場景→匯出 .map。外觀與場景走獨立的 jumper-design repo,動作訓練在本 repo。">
+        <defs><marker id="jw1" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#8a93ad"/></marker></defs>
+        <g font-family="sans-serif">
+          <rect x="16" y="86" width="140" height="44" rx="10" fill="#f0eeec" stroke="#a4a097" stroke-width="1.3"/>
+          <text x="86" y="104" text-anchor="middle" font-size="9" font-weight="700" fill="#37352f">一句話描述</text>
+          <text x="86" y="120" text-anchor="middle" font-size="7.2" fill="#5d5b54">→ 路由到三種之一</text>
+          <rect x="220" y="14" width="210" height="52" rx="10" fill="#fde0ec" stroke="#ff64c8" stroke-width="1.5"/>
+          <text x="325" y="34" text-anchor="middle" font-size="9" font-weight="800" fill="#b03a7a">外觀 → .skin</text>
+          <text x="325" y="50" text-anchor="middle" font-size="7.2" fill="#5d5b54">先給設計候選→選定→建模→匯出</text>
+          <rect x="220" y="82" width="210" height="52" rx="10" fill="#d9f3e1" stroke="#1aae39" stroke-width="1.7"/>
+          <text x="325" y="102" text-anchor="middle" font-size="9" font-weight="800" fill="#137a29">動作 → .app</text>
+          <text x="325" y="118" text-anchor="middle" font-size="7.2" fill="#5d5b54">RL 訓練 → 回放評估 → 打包</text>
+          <rect x="220" y="150" width="210" height="52" rx="10" fill="#dcecfa" stroke="#0075de" stroke-width="1.5"/>
+          <text x="325" y="170" text-anchor="middle" font-size="9" font-weight="800" fill="#005bb0">場景 → .map</text>
+          <text x="325" y="186" text-anchor="middle" font-size="7.2" fill="#5d5b54">地形/道具/生成點 → 建場景 → 匯出</text>
+          <rect x="486" y="40" width="218" height="40" rx="9" fill="#fef7d6" stroke="#dd5b00" stroke-width="1.3"/>
+          <text x="595" y="58" text-anchor="middle" font-size="8" font-weight="700" fill="#b34700">外觀/場景:jumper-design repo</text>
+          <text x="595" y="72" text-anchor="middle" font-size="7" fill="#5d5b54">助手讀其 AGENTS.md、用其工具</text>
+          <rect x="486" y="92" width="218" height="40" rx="9" fill="#fef7d6" stroke="#dd5b00" stroke-width="1.3"/>
+          <text x="595" y="110" text-anchor="middle" font-size="8" font-weight="700" fill="#b34700">動作訓練:本 repo</text>
+          <text x="595" y="124" text-anchor="middle" font-size="7" fill="#5d5b54">MuJoCo + mjlab + rsl_rl</text>
+          <g stroke="#8a93ad" stroke-width="1.5" fill="none" marker-end="url(#jw1)">
+            <path d="M156,100 L218,42"/><path d="M156,108 L218,108"/><path d="M156,116 L218,174"/>
+            <path d="M430,40 L484,58"/><path d="M430,108 L484,110"/>
+          </g>
+        </g>
+      </svg>
+      <div class="figcap">▲ 三個路由、三種標準格式:<code>.skin</code>(外觀,display-only)、<code>.app</code>(可部署的動作包)、<code>.map</code>(場景)。外觀與場景走獨立的 jumper-design repo(助手讀它的 AGENTS.md 規則),動作訓練在本 repo。</div>
+    </div>
+  </section>
+
+  <section id="train">
+    <h2><span class="num">③</span> 動作怎麼訓練:強化學習管線</h2>
+    <p>Jumper 的動作是<strong>訓出來的,不是編的</strong>——這和 <a href="./microduck.html" style="color:var(--link)">Microduck</a> 同一套路。它建立在成熟的開源 RL 堆疊上,且有個漂亮的工程設計:<strong>同一份 task 設定、獎勵與 PPO 程式,能跑在兩種物理後端上</strong>。</p>
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看完整圖 →</div>
+      <svg viewBox="0 0 720 220" role="img" aria-label="RL 訓練到部署管線:同一份 task 設定/獎勵/PPO 程式(rsl_rl）跑在兩種物理後端——MuJoCo Warp 是主力 GPU 訓練器、原生 MuJoCo 把環境散到 CPU 執行緒;一個小接縫切換模擬器而上層不變。train.py 訓練策略 → play.py 回放評估 → export.py 匯出 ONNX → onnx2rknn 轉成板載 NPU 的 RKNN → deploy.py 打包成 .app bundle(含每個 mode 一個策略、各格式模型、Rust 控制器、控制映射與參考幀)→ 三個 host 都能載:board 機器人板、web 瀏覽器、mjlab play --app。">
+        <defs><marker id="jt1" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#8a93ad"/></marker></defs>
+        <g font-family="sans-serif" font-size="7.6">
+          <rect x="10" y="20" width="180" height="40" rx="8" fill="#e6e0f5" stroke="#5645d4" stroke-width="1.5"/><text x="100" y="37" text-anchor="middle" font-weight="800" fill="#3a2a99">同一份 task/獎勵/PPO</text><text x="100" y="51" text-anchor="middle" fill="#5d5b54">rsl_rl · mjlab</text>
+          <rect x="10" y="74" width="86" height="40" rx="8" fill="#d9f3e1" stroke="#1aae39" stroke-width="1.3"/><text x="53" y="90" text-anchor="middle" font-weight="700" fill="#137a29">MuJoCo Warp</text><text x="53" y="103" text-anchor="middle" fill="#787671">GPU 主力</text>
+          <rect x="104" y="74" width="86" height="40" rx="8" fill="#d9f3e1" stroke="#1aae39" stroke-width="1.3"/><text x="147" y="90" text-anchor="middle" font-weight="700" fill="#137a29">原生 MuJoCo</text><text x="147" y="103" text-anchor="middle" fill="#787671">CPU 多執行緒</text>
+          <text x="100" y="128" text-anchor="middle" font-size="6.8" fill="#787671">一個小接縫切後端,上層不變</text>
+          <rect x="228" y="48" width="92" height="40" rx="8" fill="#dcecfa" stroke="#0075de" stroke-width="1.4"/><text x="274" y="65" text-anchor="middle" font-weight="700" fill="#005bb0">train.py</text><text x="274" y="78" text-anchor="middle" fill="#5d5b54">訓練策略</text>
+          <rect x="228" y="100" width="92" height="36" rx="8" fill="#dcecfa" stroke="#0075de" stroke-width="1.2"/><text x="274" y="116" text-anchor="middle" font-weight="700" fill="#005bb0">play.py</text><text x="274" y="128" text-anchor="middle" fill="#5d5b54">回放評估</text>
+          <rect x="350" y="48" width="92" height="40" rx="8" fill="#fef7d6" stroke="#dd5b00" stroke-width="1.3"/><text x="396" y="65" text-anchor="middle" font-weight="700" fill="#b34700">export ONNX</text><text x="396" y="78" text-anchor="middle" fill="#5d5b54">actor.onnx</text>
+          <rect x="350" y="100" width="92" height="36" rx="8" fill="#fef7d6" stroke="#dd5b00" stroke-width="1.3"/><text x="396" y="116" text-anchor="middle" font-weight="700" fill="#b34700">onnx2rknn</text><text x="396" y="128" text-anchor="middle" fill="#5d5b54">→ 板載 NPU</text>
+          <rect x="472" y="66" width="104" height="54" rx="9" fill="#e6e0f5" stroke="#5645d4" stroke-width="1.7"/><text x="524" y="88" text-anchor="middle" font-weight="800" fill="#3a2a99">deploy.py</text><text x="524" y="102" text-anchor="middle" fill="#5d5b54">打包 .app bundle</text><text x="524" y="114" text-anchor="middle" font-size="6.8" fill="#787671">+Rust 控制器+參考幀</text>
+          <rect x="606" y="40" width="104" height="30" rx="7" fill="#f0eeec" stroke="#a4a097" stroke-width="1.2"/><text x="658" y="59" text-anchor="middle" font-weight="700" fill="#37352f">board(機器人板)</text>
+          <rect x="606" y="78" width="104" height="30" rx="7" fill="#f0eeec" stroke="#a4a097" stroke-width="1.2"/><text x="658" y="97" text-anchor="middle" font-weight="700" fill="#37352f">web(瀏覽器)</text>
+          <rect x="606" y="116" width="104" height="30" rx="7" fill="#f0eeec" stroke="#a4a097" stroke-width="1.2"/><text x="658" y="135" text-anchor="middle" font-weight="700" fill="#37352f">mjlab(play --app)</text>
+          <g stroke="#8a93ad" stroke-width="1.5" fill="none" marker-end="url(#jt1)">
+            <path d="M100,60 L100,72"/><path d="M190,94 L226,78"/><path d="M274,88 L274,98"/>
+            <path d="M320,68 L348,68"/><path d="M396,88 L396,98"/><path d="M442,118 L470,100"/>
+            <path d="M576,84 L604,66"/><path d="M576,93 L604,93"/><path d="M576,102 L604,120"/>
+          </g>
+        </g>
+      </svg>
+      <div class="figcap">▲ 快速起手:<code>train.py --task jumper.tripod</code>(訓三足步態)→ <code>play.py</code> 回放。沒 GPU 也能 <code>--backend native --device cpu</code>。訓好的動作有 Walk / Posture / Gesture / Dance / Jump / Grasp 等示範。</div>
+    </div>
+  </section>
+
+  <section id="deploy">
+    <h2><span class="num">④</span> 從 checkpoint 到機器人:Bundle(.app)</h2>
+    <p>訓好的策略怎麼真的跑在機器人上?答案是 <strong>bundle(<code>.app</code>)</strong>——一個「每個 host 都載同一包、各取所需」的目錄。它裝了:一個狀態機(FSM)、每個 mode 一份合約、<strong>每種 host 需要的模型格式</strong>(ONNX 給瀏覽器/mjlab、RKNN 給板載 NPU)、以及每個 host 自己編的<strong>共用 Rust 控制器</strong>(<code>deploy/fsm</code>)。</p>
+    <ul>
+      <li><strong>三個 host</strong>吃同一個 bundle:<code>board</code>(機器人板上的 Rust controller)、<code>web</code>(瀏覽器)、<code>mjlab</code>(<code>play --app</code> 在模擬裡)。bundle 不綁定「打包給誰」,每個 host 自報身分、取自己的模型格式與控制器 build。</li>
+      <li><strong>共用控制器</strong>定義了觀測、動作解碼與狀態機,所有 host 用同一份,確保「同樣的輸入輸出」在模擬與真機一致——這是 sim2real 可靠性的關鍵。</li>
+      <li>模型路徑:策略在模擬訓練(PyTorch)→ 匯出 <strong>ONNX</strong> → 轉 <strong>RKNN</strong> 給 RK3576 的 6 TOPS NPU。</li>
+    </ul>
+  </section>
+
+  <section id="design">
+    <h2><span class="num">⑤</span> 外觀與場景:jumper-design 的 agent 工作流</h2>
+    <p>外觀(<code>.skin</code>)與場景(<code>.map</code>)走獨立的 <strong>jumper-design</strong> repo,AI 助手讀它的 <code>AGENTS.md</code> 規則來做。幾個設計得很好的 agent 守則值得記:</p>
+    <ul>
+      <li><strong>先給候選、等你選</strong>:每個新外觀都要先提出幾個不同設計候選,<strong>等使用者明確選定才建模</strong>——不把沉默或預設當選擇。這是很負責任的「人在迴路」設計。</li>
+      <li><strong>標準交換協定(v0.6)</strong>:外觀交 <code>.skin</code>、場景交 <code>.map</code>,不自創目錄/單位/manifest;用 <code>export-skin</code>/<code>export-map</code>,交付前跑 <code>verify-package</code>。</li>
+      <li><strong>.skin/3 是 display-only</strong>:只含完整全機 URDF/MJCF + 顯示網格 + 顏色覆蓋(<code>visual_overrides</code> 改下殼/肢體 RGBA、換 <code>upper_shell_link</code> 視覺),<strong>不含列印 STL/G-code</strong>;列印檔另外交付、綁定精確的機械介面與 profile SHA。</li>
+      <li><strong>.map 是 kk-scene-package/2</strong>:含 scene-package.json + 地形 + 道具 + 一個驗證過的 display-only 機器人;生成點(spawn)要宣告、<code>spawn.yaw</code> 以度為單位。每個新 map 都要實際編譯機器人、檢查它在生成點看得見,「manifest 寫了」不等於「真的可見」。</li>
+      <li><strong>安全</strong>:套件須自包含,拒絕路徑穿越、未宣告資產、hash 不符、可執行副檔名。</li>
+    </ul>
+  </section>
+
+  <section id="model">
+    <h2><span class="num">⑥</span> 模型本身與場景</h2>
+    <p>Jumper 的正規來源是 <code>jumper/urdf/jumper.urdf</code>:<strong>41 個 link、22 個可動關節</strong>,關節用索引命名(如 <code>LF_J0_joint</code>);匯入時加一個虛擬 <code>floating_base</code> 根關節。模擬模型 <code>assets/jumper/jumper.xml</code> 帶伺服曲線、dToF 感測與板載相機。</p>
+    <p>場景把它放在不同地形上測試:<strong>攝影棚地板、粗糙地面、冰面、樓梯、繩索鞦韆</strong>——這些就是 RL 訓練「學會在各種地形站穩/移動」的環境(域隨機化的精神)。模擬外觀網格預設簡化到約 10 萬面以保效能。</p>
+  </section>
+
+  <section id="status">
+    <h2><span class="num">⑦</span> 專案狀態與邊界(誠實看清)</h2>
+    <div class="callout warn"><strong>「模擬到位、真機還在路上」:</strong>README/PROJECT_GUIDE 很坦白——<strong>訓練、模擬、匯出、host 端 bundle 檢查都已實作且有測試覆蓋</strong>;但真機這一塊是另一條邊界:<strong>RKNN 推論尚未在板上驗證</strong>,<strong>1 kHz 控制迴圈尚未驅動真實馬達匯流排</strong>。另外整合邊界:skin 目前<strong>只做顯示(display-only)</strong>、匯入的 map 能在 replay 用但<strong>不能拿來訓練</strong>、Train 沒有 <code>.skin</code> loader。</div>
+    <p>這和站內 <a href="./microduck.html" style="color:var(--link)">Microduck</a>、<a href="./navbot-en01-firmware.html" style="color:var(--link)">NavBot</a> 的狀態標示一致:把「模擬裡能跑」和「真機上驗證過」分清楚,是這類 sim2real 機器人專案最該誠實的地方。所以現在它更像一套<strong>成熟的訓練/模擬/打包工具鏈 + 已定義好的真機部署契約</strong>,真機驗證待補。</p>
+  </section>
+
+  <section id="notes">
+    <h2><span class="num">⑧</span> 重點 · 關聯 · 來源</h2>
+    <h3>七個帶得走的重點</h3>
+    <ol>
+      <li>Jumper = <strong>22-DoF 螃蟹機器人</strong>(RK3576、6 TOPS NPU、dToF、雙表情螢幕),這 repo 是它的 AI 工具包。</li>
+      <li><strong>一句話 → 三種成品</strong>:外觀 <code>.skin</code>、動作 <code>.app</code>、場景 <code>.map</code>。</li>
+      <li>動作是 <strong>RL 訓出來的</strong>(mjlab + rsl_rl PPO),同碼跑 <strong>MuJoCo Warp(GPU)/ 原生 MuJoCo(CPU)雙後端</strong>。</li>
+      <li>部署:訓練 → ONNX → <strong>RKNN(板載 NPU)</strong> → 打包 <strong>.app bundle</strong>(共用 Rust 控制器,board/web/mjlab 三 host 同吃)。</li>
+      <li>外觀/場景走 jumper-design;agent 守則漂亮:<strong>先給候選等你選、標準協定、.skin 顯示專用、verify-package</strong>。</li>
+      <li>模型:URDF 41 link / 22 joint;場景含冰面/樓梯/繩索鞦韆等訓練地形。</li>
+      <li><strong>誠實邊界</strong>:訓練/模擬/匯出已測;<strong>RKNN 未上板、1kHz 控制迴圈未驅真馬達</strong>;skin 顯示專用、map 不能訓練。Apache-2.0。</li>
+    </ol>
+    <div class="related">
+      <a href="./microduck.html">
+        <div class="rel-title">🦆 Microduck</div>
+        <div class="rel-sub">同套 RL 機器人管線(MuJoCo+PPO sim2real)</div>
+      </a>
+      <a href="./machine-skill.html">
+        <div class="rel-title">⚙️ Machine Skill</div>
+        <div class="rel-sub">同「一句話 → 產出 artifact」的 AI 創作模式</div>
+      </a>
+      <a href="./x-bot.html">
+        <div class="rel-title">✍️ X-Bot</div>
+        <div class="rel-sub">另一台開源機器人(CoreXY 寫字機)</div>
+      </a>
+      <a href="./index.html">
+        <div class="rel-title">📚 AI 學習總目錄</div>
+        <div class="rel-sub">learn 區所有單元</div>
+      </a>
+    </div>
+    <div class="callout info" style="margin-top:14px;">
+      <strong>來源:</strong>整理自 GitHub 倉庫 <a href="https://github.com/KingKongRobotics/jumper" style="color:var(--link)">KingKongRobotics/jumper</a>(Apache-2.0)的 README 與 docs(HARDWARE、PROJECT_GUIDE、TUTORIAL、COLAB、deploy/BUNDLE)與 <a href="https://github.com/KingKongRobotics/jumper-design" style="color:var(--link)">jumper-design</a> 的 AGENTS.md。硬體規格、三工作流、RL 管線(mjlab/rsl_rl/MuJoCo/Warp)、bundle 格式、URDF 41link/22joint、設計協定與專案狀態邊界均引自這些文件;真機部分(RKNN/1kHz 控制)依 PROJECT_GUIDE 明示為尚未驗證。本頁為中立技術整理。</div>
+  </section>
+
+
+  <div class="footer">
+    <p>JustKM · AI 學習總目錄 · <a href="./index.html">← 回到 learn</a></p>
+  </div>
+
+</div>
+
+<script>
+  (function() {
+    const KEY = 'justkm-font-scale';
+    const STEP = 0.1, MIN = 0.7, MAX = 1.6, DEFAULT = 1.0;
+    const root = document.documentElement;
+    const valEl = document.getElementById('fa-value');
+    function apply(scale) {
+      scale = Math.max(MIN, Math.min(MAX, scale));
+      scale = Math.round(scale * 100) / 100;
+      root.style.setProperty('--font-scale', scale);
+      valEl.textContent = Math.round(scale * 100) + '%';
+      try { localStorage.setItem(KEY, scale); } catch(e) {}
+    }
+    let saved = DEFAULT;
+    try { const v = localStorage.getItem(KEY); if (v) saved = parseFloat(v) || DEFAULT; } catch(e) {}
+    apply(saved);
+    document.getElementById('fa-dec').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); });
+    document.getElementById('fa-inc').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); });
+    document.getElementById('fa-reset').addEventListener('click', () => apply(DEFAULT));
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === '+' || e.key === '=')) { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '-') { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '0') { e.preventDefault(); apply(DEFAULT); }
+    });
+  })();
+</script>
+
+</body>
+</html>
