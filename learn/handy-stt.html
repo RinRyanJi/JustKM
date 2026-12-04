@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Handy:完全離線、按鍵即說的開源語音輸入(Whisper/Parakeet) · JustKM</title>
+  <style>
+    :root {
+      --canvas: #ffffff; --page: #fafaf9; --surface: #f6f5f4;
+      --ink: #1a1a1a; --charcoal: #37352f; --slate: #5d5b54; --steel: #787671; --stone: #a4a097; --muted: #bbb8b1;
+      --hairline: #e5e3df; --hairline-soft: #ede9e4; --hairline-strong: #c8c4be;
+      --primary: #5645d4; --primary-deep: #3a2a99; --on-primary: #ffffff;
+      --navy: #0a1530; --navy-mid: #1a2a52;
+      --link: #0075de;
+      --orange: #dd5b00; --pink: #ff64c8; --purple: #7b3ff2; --teal: #2a9d99; --green: #1aae39; --error: #e03131;
+      --tint-peach: #ffe8d4; --tint-rose: #fde0ec; --tint-mint: #d9f3e1; --tint-lavender: #e6e0f5; --tint-sky: #dcecfa; --tint-yellow: #fef7d6; --tint-gray: #f0eeec;
+      --code-bg: #f6f5f4;
+      --font-scale: 1;
+    }
+    html { font-size: calc(16px * var(--font-scale)); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: "Inter", -apple-system, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      background: var(--page); color: var(--charcoal); line-height: 1.75; min-height: 100vh; padding: 40px 20px 80px; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 980px; margin: 0 auto; }
+    .font-adjuster { position: fixed; top: 16px; right: 16px; z-index: 999; background: var(--canvas); border: 1px solid var(--hairline);
+      border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 4px; box-shadow: 0 4px 14px rgba(16,16,16,0.08); }
+    .font-adjuster button { background: #fff; border: 1px solid var(--hairline); color: var(--charcoal); width: 32px; height: 32px;
+      border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+    .font-adjuster button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .font-adjuster .fa-label { font-size: 0.6875rem; color: var(--stone); margin: 0 4px; letter-spacing: 0.5px; }
+    .font-adjuster .fa-value { font-size: 0.6875rem; color: var(--primary); font-weight: 700; min-width: 36px; text-align: center; font-family: 'SF Mono', monospace; }
+    .back-home { display: inline-block; margin-bottom: 20px; color: var(--primary); text-decoration: none; font-size: 0.875rem;
+      padding: 6px 14px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+    .back-home:hover { border-color: var(--primary); }
+    .hero { background: var(--navy); border-radius: 18px; padding: 40px 36px; margin-bottom: 26px; position: relative; overflow: hidden; box-shadow: 0 12px 30px rgba(10,21,48,0.16); }
+    .hero::after { content: ''; position: absolute; top: 22px; right: 30px; width: 130px; height: 60px;
+      background-image: radial-gradient(circle, #5645d4 6px, transparent 7px), radial-gradient(circle, #2a9d99 6px, transparent 7px), radial-gradient(circle, #f5d75e 6px, transparent 7px), radial-gradient(circle, #dd5b00 6px, transparent 7px);
+      background-position: 0 0, 34px 18px, 68px 2px, 100px 22px; background-repeat: no-repeat; opacity: .9; }
+    .hero h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.6px; margin-bottom: 8px; color: #fff; line-height: 1.3; }
+    .hero .sub { color: #b9c2d6; font-size: 0.9375rem; margin-bottom: 16px; }
+    .badge { display: inline-block; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 20px;
+      padding: 4px 12px; font-size: 0.7rem; color: #e7ebf3; margin-right: 6px; margin-bottom: 6px; }
+    .badge.blue { color: #bcd8ff; border-color: rgba(120,180,255,.4); }
+    .badge.green { color: #b6f0c4; border-color: rgba(60,200,120,.4); }
+    .badge.orange { color: #ffcf9e; border-color: rgba(255,160,80,.4); }
+    .toc { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 14px; padding: 18px 22px; margin-bottom: 26px; box-shadow: 0 1px 3px rgba(16,16,16,0.04); }
+    .toc-title { font-size: 0.72rem; font-weight: 700; color: var(--stone); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 4px; }
+    .toc a { color: var(--slate); text-decoration: none; font-size: 0.8125rem; padding: 5px 10px; border-radius: 7px; transition: all 0.15s; }
+    .toc a:hover { color: var(--primary); background: var(--tint-lavender); }
+    section { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 16px; padding: 28px 32px; margin-bottom: 22px; scroll-margin-top: 20px; box-shadow: 0 1px 3px rgba(16,16,16,0.03); }
+    section h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; letter-spacing: -0.3px; color: var(--ink); }
+    section h2 .num { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 7px; color: #fff; font-size: 0.8125rem; font-weight: 800; background: var(--primary); border-radius: 8px; }
+    section h3 { font-size: 1.0625rem; font-weight: 700; color: var(--primary); margin-top: 24px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+    section h4 { font-size: 0.875rem; font-weight: 700; color: var(--slate); margin-top: 18px; margin-bottom: 6px; }
+    section p { margin-bottom: 10px; color: var(--charcoal); font-size: 0.9rem; }
+    section ul, section ol { padding-left: 22px; margin-bottom: 14px; color: var(--charcoal); font-size: 0.9rem; }
+    section li { margin-bottom: 6px; }
+    section strong { color: var(--ink); }
+    section code { font-family: 'SF Mono', Menlo, monospace; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 0.82rem; }
+    th { text-align: left; background: var(--surface); color: var(--ink); padding: 9px 12px; border: 1px solid var(--hairline); font-weight: 700; overflow-wrap: anywhere; }
+    td { padding: 9px 12px; border: 1px solid var(--hairline); color: var(--slate); vertical-align: top; overflow-wrap: anywhere; }
+    tr:hover td { background: #fbfbfa; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 12px 0 18px; }
+    .table-wrap table { margin: 0; }
+    pre { background: #0d1526; border: 1px solid #22304e; border-radius: 10px; padding: 16px 18px; overflow-x: auto; margin: 10px 0 14px; font-size: 0.76rem; line-height: 1.62; color: #d7deee; font-family: 'SF Mono', Menlo, monospace; }
+    pre .cm { color: #7f8db0; }
+    pre .kw { color: #ffcf9e; }
+    pre .st { color: #b6f0c4; }
+    p code, li code, td code { background: var(--code-bg); border: 1px solid var(--hairline); padding: 1px 5px; border-radius: 4px; font-size: 0.78rem; color: var(--orange); }
+    .fig { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 16px; margin: 16px 0; text-align: center; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .fig svg { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; }
+    .figcap { font-size: 0.72rem; color: var(--stone); margin-top: 8px; text-align: center; }
+    .fig .scroll-hint { display: none; font-size: 0.68rem; color: var(--primary); margin-bottom: 8px; font-weight: 700; }
+    .callout { border-left: 3px solid var(--primary); background: var(--tint-lavender); padding: 13px 16px; border-radius: 0 10px 10px 0; margin: 12px 0 16px; font-size: 0.86rem; color: var(--charcoal); }
+    .callout.tip { border-left-color: var(--green); background: var(--tint-mint); }
+    .callout.warn { border-left-color: var(--orange); background: var(--tint-yellow); }
+    .callout.info { border-left-color: var(--primary); background: var(--tint-lavender); }
+    .callout strong { color: var(--ink); }
+    .footer { text-align: center; color: var(--stone); font-size: 0.75rem; margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--hairline); }
+    .footer a { color: var(--primary); text-decoration: none; }
+    .related { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px 20px; margin: 12px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .related a { color: var(--primary); text-decoration: none; font-size: 0.875rem; padding: 11px 15px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--canvas); transition: all 0.15s; display: block; }
+    .related a:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(86,69,212,0.10); }
+    .related .rel-title { color: var(--ink); font-weight: 700; }
+    .related .rel-sub { color: var(--stone); font-size: 0.75rem; margin-top: 2px; }
+    @media (max-width: 640px) {
+      body { padding: 22px 12px 60px; }
+      .container { max-width: 100%; }
+      section { padding: 20px 15px; }
+      .hero { padding: 26px 18px; }
+      .hero h1 { font-size: 1.18rem; }
+      .hero .sub { font-size: 0.84rem; }
+      section h2 { font-size: 1.12rem; }
+      .related { grid-template-columns: 1fr; }
+      .toc-grid { grid-template-columns: 1fr 1fr; }
+      .hero::after { display: none; }
+      .font-adjuster { top: 8px; right: 8px; padding: 4px 6px; }
+      .font-adjuster button { width: 28px; height: 28px; font-size: 12px; }
+      table { font-size: 0.78rem; }
+      th, td { padding: 7px 9px; }
+      .fig { padding: 10px 8px; }
+      .fig svg { min-width: 560px; }
+      .fig .scroll-hint { display: block; }
+      .table-wrap table { min-width: 540px; }
+      .table-wrap::before { content: "\2190 \5DE6\53F3\6ED1\52D5\770B\5B8C\6574\8868\683C \2192"; display: block; font-size: 0.68rem; color: var(--primary); font-weight: 700; margin-bottom: 6px; }
+    }
+    @media (max-width: 380px) { .toc-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="font-adjuster" role="group" aria-label="字級調整">
+  <button id="fa-dec" title="字級變小 (-)" aria-label="字級變小">A−</button>
+  <span class="fa-label">字級</span>
+  <span class="fa-value" id="fa-value">100%</span>
+  <button id="fa-inc" title="字級變大 (+)" aria-label="字級變大">A+</button>
+  <button id="fa-reset" title="重設 (100%)" aria-label="重設字級" style="font-size:11px;">⟲</button>
+</div>
+
+<div class="container">
+
+  <a class="back-home" href="./index.html">← 回到 AI 學習總目錄</a>
+
+  <div class="hero">
+    <h1>🎙️ Handy:完全離線、按鍵即說的開源語音輸入</h1>
+    <p class="sub">cjpais 做的<strong>免費、開源、完全離線</strong>語音轉文字桌面 app:按一個快捷鍵、說話、放開,文字就貼進你正在用的任何輸入框——<strong>全程在你自己電腦上跑,不送雲端</strong>。本地管線用 Silero VAD 濾靜音,再用你選的模型轉錄:<strong>Whisper</strong>(Small/Medium/Turbo/Large,有 GPU 加速)或 <strong>Parakeet V3</strong>(CPU 最佳化、自動語言偵測)。跨 Windows/macOS/Linux,Tauri(Rust)打造,MIT。</p>
+    <div><span class="badge green">免費 · 開源 · 完全離線 · MIT</span>
+      <span class="badge blue">按鍵→說→貼進任何輸入框 · Tauri/Rust</span>
+      <span class="badge orange">Whisper(GPU)/ Parakeet V3(CPU) · 跨平台</span></div>
+  </div>
+
+  <nav class="toc">
+    <div class="toc-title">📑 目錄</div>
+    <div class="toc-grid">
+      <a href="#tldr">⓪ 一句話總結</a>
+      <a href="#how">① 怎麼運作:按鍵→說→貼</a>
+      <a href="#models">② 兩條轉錄路線</a>
+      <a href="#stack">③ 技術棧(Tauri/Rust)</a>
+      <a href="#shortcut">④ 快捷鍵模式與貼上機制</a>
+      <a href="#power">⑤ 進階:後處理 / hook / CLI</a>
+      <a href="#privacy">⑥ 隱私與模型管理</a>
+      <a href="#platform">⑦ 平台注意事項</a>
+      <a href="#notes">⑧ 重點 · 關聯 · 來源</a>
+    </div>
+  </nav>
+
+  <section id="tldr">
+    <h2><span class="num">⓪</span> 一句話總結</h2>
+    <p><strong>一個「按住說話、放開就貼字」的離線語音輸入工具。</strong>它要補的洞很明確:市面上好用的語音輸入多半要連雲、要訂閱、把你的聲音送出去。Handy 反過來——<strong>一個工具、一件事:把你說的話轉成字、塞進游標所在的輸入框,全程在本機</strong>。按鍵、說話、放開,Whisper(或 Parakeet)就地轉錄,文字貼進你正在用的任何 app。沒有雲、沒有訂閱、沒有廣告。</p>
+    <div class="callout info"><strong>它在這份筆記裡的位置:</strong>它是「語音」這條線的<strong>輸入端</strong>——和站內 <a href="./voxemw.html" style="color:var(--link)">VoxEMW</a>(本地語音數字人管線)、<a href="./gemma-translator.html" style="color:var(--link)">Gemma Translator</a>(離線口譯)、<a href="./kokoro-tts.html" style="color:var(--link)">Kokoro-TTS</a>(開源 TTS)互補:它們偏「聽+答+說」,Handy 專做最實用的那一塊「聽寫進任何地方」。官網 <a href="https://handy.computer" style="color:var(--link)">handy.computer</a>,GitHub <code>cjpais/Handy</code>,MIT。</div>
+  </section>
+
+  <section id="how">
+    <h2><span class="num">①</span> 怎麼運作:按鍵 → 說 → 貼</h2>
+    <p>使用者只感覺到三步,但底下是一條完全在本機跑的管線:</p>
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看完整圖 →</div>
+      <svg viewBox="0 0 720 210" role="img" aria-label="Handy 本地語音輸入管線:① 按快捷鍵開始錄音(可設按住錄、放開停,或輕點切換);② 麥克風收音,先經 Silero VAD 語音活動偵測濾掉靜音;③ 用你選的模型就地轉錄——Whisper(GPU 加速)或 Parakeet V3(CPU);④ 可選的 LLM 後處理修飾文字;⑤ 可選的 transcription hook 外部程式再改寫;⑥ 把最終文字貼進游標所在的任何 app。全程在本機,不送雲端;轉錄也存進 History。">
+        <defs><marker id="hy1" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#8a93ad"/></marker></defs>
+        <g font-family="sans-serif" font-size="7.6">
+          <rect x="10" y="78" width="96" height="48" rx="9" fill="#dcecfa" stroke="#0075de" stroke-width="1.4"/><text x="58" y="98" text-anchor="middle" font-weight="800" fill="#005bb0">按快捷鍵</text><text x="58" y="112" text-anchor="middle" fill="#5d5b54">錄音開始</text>
+          <rect x="124" y="78" width="96" height="48" rx="9" fill="#d9f3e1" stroke="#1aae39" stroke-width="1.4"/><text x="172" y="98" text-anchor="middle" font-weight="800" fill="#137a29">Silero VAD</text><text x="172" y="112" text-anchor="middle" fill="#5d5b54">濾掉靜音</text>
+          <rect x="238" y="70" width="116" height="64" rx="10" fill="#e6e0f5" stroke="#5645d4" stroke-width="1.7"/><text x="296" y="90" text-anchor="middle" font-weight="800" fill="#3a2a99">就地轉錄</text><text x="296" y="104" text-anchor="middle" fill="#5d5b54">Whisper(GPU)</text><text x="296" y="116" text-anchor="middle" fill="#5d5b54">/ Parakeet(CPU)</text>
+          <rect x="372" y="78" width="104" height="48" rx="9" fill="#fef7d6" stroke="#dd5b00" stroke-width="1.3"/><text x="424" y="95" text-anchor="middle" font-weight="700" fill="#b34700">LLM 後處理</text><text x="424" y="109" text-anchor="middle" fill="#787671">可選·修飾</text>
+          <rect x="494" y="78" width="104" height="48" rx="9" fill="#fef7d6" stroke="#dd5b00" stroke-width="1.3"/><text x="546" y="95" text-anchor="middle" font-weight="700" fill="#b34700">hook 改寫</text><text x="546" y="109" text-anchor="middle" fill="#787671">可選·外部程式</text>
+          <rect x="616" y="78" width="94" height="48" rx="9" fill="#dcecfa" stroke="#0075de" stroke-width="1.5"/><text x="663" y="98" text-anchor="middle" font-weight="800" fill="#005bb0">貼進 app</text><text x="663" y="112" text-anchor="middle" fill="#5d5b54">游標所在處</text>
+          <g stroke="#8a93ad" stroke-width="1.5" fill="none" marker-end="url(#hy1)">
+            <path d="M106,102 L122,102"/><path d="M220,102 L236,102"/><path d="M354,102 L370,102"/><path d="M476,102 L492,102"/><path d="M598,102 L614,102"/>
+          </g>
+          <rect x="124" y="156" width="474" height="30" rx="8" fill="#f0eeec" stroke="#a4a097" stroke-width="1.2"/>
+          <text x="361" y="175" text-anchor="middle" font-size="8.2" fill="#37352f">全程在本機,不送雲端;每次轉錄也存進 History</text>
+          <text x="360" y="26" text-anchor="middle" font-size="12" font-weight="800" fill="#1a1a1a">按鍵錄音 → VAD 濾靜音 → 模型轉錄 →（後處理/hook）→ 貼上</text>
+        </g>
+      </svg>
+      <div class="figcap">▲ 中間兩塊(LLM 後處理、hook)是可選的加料(見 ⑤);拿掉它們就是最純粹的「說什麼、貼什麼」。</div>
+    </div>
+  </section>
+
+  <section id="models">
+    <h2><span class="num">②</span> 兩條轉錄路線:Whisper vs Parakeet</h2>
+    <p>Handy 讓你按機器與需求選模型:</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>路線</th><th>特性</th><th>適合</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Whisper</strong>(OpenAI)</td><td>Small / Medium / Turbo / Large 多尺寸,<strong>有 GPU 時加速</strong>;可放自訂 GGML <code>.bin</code> 模型自動辨識</td><td>有獨顯、要最高品質或特定微調模型</td></tr>
+        <tr><td><strong>Parakeet V3</strong></td><td><strong>CPU 最佳化</strong>、效能優異、<strong>自動語言偵測</strong>;另有 Parakeet Unified EN 0.6B 的 gguf 版</td><td>沒有 GPU、要輕快、多語自動切換</td></tr>
+      </tbody>
+    </table></div>
+    <p>模型檔放進 app 資料夾的 <code>models/</code> 就能用(Whisper 的 <code>.bin</code>、Parakeet 的 <code>.gguf</code>);也會自動撿 Hugging Face 共用快取(<code>~/.cache/huggingface/hub</code>)裡已下載的模型,不必搬移。網路受限時可手動下載安裝。</p>
+  </section>
+
+  <section id="stack">
+    <h2><span class="num">③</span> 技術棧:Tauri(Rust)+ ggml</h2>
+    <p>Handy 用 <strong>Tauri</strong>(Rust 的桌面 app 框架)打造,所以體積小、原生、跨平台;轉錄引擎建立在 <strong>ggml</strong>(跨平台張量庫)+ <strong>Whisper</strong> 之上,靜音偵測用 <strong>Silero VAD</strong>。這套組合讓它能在三大桌面系統上完全本地跑完語音辨識,不需要後端伺服器。</p>
+    <div class="callout tip"><strong>為什麼走本地小模型路線:</strong>語音輸入是高頻、即時、私密的操作——每句話都送雲端既慢、又貴、又把聲音交出去。用 whisper.cpp/ggml 這類能在 CPU/GPU 本地跑的量化模型,正好把「即時 + 隱私 + 免費」三者一次滿足。這和站內 <a href="./kokoro-tts.html" style="color:var(--link)">Kokoro-TTS</a>、<a href="./gemma-translator.html" style="color:var(--link)">Gemma Translator</a> 的端側思路一致。</div>
+  </section>
+
+  <section id="shortcut">
+    <h2><span class="num">④</span> 快捷鍵模式與貼上機制</h2>
+    <ul>
+      <li><strong>觸發模式</strong>:同一個快捷鍵可設成「按住錄、放開停」或「輕點切換開/關」,也有純按住、純切換模式。</li>
+      <li><strong>貼上機制</strong>:預設走剪貼簿貼上並在之後還原你原本的剪貼簿內容(有已知的時序坑:高負載時可能貼到舊內容,Debug 裡有 Reliable Paste Beta 與延遲可調)。</li>
+      <li><strong>Linux 的貼上</strong>:新安裝預設用 <strong>Shift+Insert</strong>(同時放到剪貼簿與 primary selection,GUI 與終端機都能貼);需要 <code>xdotool</code>(X11)/ <code>wtype</code>(Wayland)/ <code>dotool</code> 之一來送按鍵。Wayland 支援有限、錄音 overlay 可能搶焦點(可關)。</li>
+    </ul>
+  </section>
+
+  <section id="power">
+    <h2><span class="num">⑤</span> 給進階使用者的鉤子</h2>
+    <p>Handy 雖然「一個工具一件事」,但留了很多可擴充的縫:</p>
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看完整圖 →</div>
+      <svg viewBox="0 0 720 170" role="img" aria-label="Handy 的控制面與擴充點:一個正在執行的 Handy 實例可被多種方式觸發同一個動作——系統快捷鍵、CLI 旗標(handy --toggle-transcription / --toggle-post-process / --cancel,透過單例外掛送給已執行的實例)、Unix 訊號(pkill -USR2 切換轉錄)、以及 Raycast 擴充。文字產生後有兩個改寫點:可選的 LLM 後處理,以及放在 hooks/transcription 的外部可執行檔(Handy 把文字寫進它的 stdin、貼出它的 stdout,逾 30 秒或失敗則貼原文)。Wayland 下建議用 CLI/訊號當自訂快捷鍵的命令。">
+        <defs><marker id="hp1" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#8a93ad"/></marker></defs>
+        <g font-family="sans-serif" font-size="7.6">
+          <text x="110" y="20" text-anchor="middle" font-size="9" font-weight="800" fill="#1a1a1a">多種方式觸發同一實例</text>
+          <rect x="16" y="32" width="150" height="22" rx="6" fill="#dcecfa" stroke="#0075de" stroke-width="1.1"/><text x="91" y="47" text-anchor="middle" fill="#005bb0">系統快捷鍵</text>
+          <rect x="16" y="60" width="150" height="22" rx="6" fill="#dcecfa" stroke="#0075de" stroke-width="1.1"/><text x="91" y="75" text-anchor="middle" fill="#005bb0">CLI 旗標 --toggle-*</text>
+          <rect x="16" y="88" width="150" height="22" rx="6" fill="#dcecfa" stroke="#0075de" stroke-width="1.1"/><text x="91" y="103" text-anchor="middle" fill="#005bb0">Unix 訊號 pkill -USR2</text>
+          <rect x="16" y="116" width="150" height="22" rx="6" fill="#dcecfa" stroke="#0075de" stroke-width="1.1"/><text x="91" y="131" text-anchor="middle" fill="#005bb0">Raycast 擴充</text>
+          <rect x="250" y="62" width="150" height="48" rx="10" fill="#e6e0f5" stroke="#5645d4" stroke-width="1.8"/><text x="325" y="82" text-anchor="middle" font-size="9" font-weight="800" fill="#3a2a99">執行中的 Handy</text><text x="325" y="98" text-anchor="middle" fill="#5d5b54">單例;toggle 若沒跑則啟動</text>
+          <rect x="474" y="40" width="230" height="40" rx="9" fill="#fef7d6" stroke="#dd5b00" stroke-width="1.3"/><text x="589" y="57" text-anchor="middle" font-weight="700" fill="#b34700">LLM 後處理(可選)</text><text x="589" y="71" text-anchor="middle" fill="#787671">--toggle-post-process</text>
+          <rect x="474" y="90" width="230" height="52" rx="9" fill="#fef7d6" stroke="#dd5b00" stroke-width="1.3"/><text x="589" y="108" text-anchor="middle" font-weight="700" fill="#b34700">transcription hook</text><text x="589" y="122" text-anchor="middle" fill="#787671">外部可執行檔:stdin→stdout</text><text x="589" y="134" text-anchor="middle" fill="#787671">逾 30s/失敗→貼原文</text>
+          <g stroke="#8a93ad" stroke-width="1.4" fill="none" marker-end="url(#hp1)">
+            <path d="M166,43 L248,72"/><path d="M166,71 L248,80"/><path d="M166,99 L248,92"/><path d="M166,127 L248,100"/>
+            <path d="M400,78 L472,62"/><path d="M400,92 L472,110"/>
+          </g>
+        </g>
+      </svg>
+      <div class="figcap">▲ 重點擴充點:<strong>CLI 遠端控制</strong>(把 <code>handy --toggle-transcription</code> 綁成任何 WM 的自訂快捷鍵,Wayland 救星)、<strong>LLM 後處理</strong>、以及 <strong>transcription hook</strong>(貼出前用你自己的程式改寫文字,例如終端機前綴 <code>#</code>)。另有 Raycast 擴充管歷史/字典/切模型。</div>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <h2><span class="num">⑥</span> 隱私與模型管理</h2>
+    <ul>
+      <li><strong>隱私是設計核心</strong>:聲音與轉錄都留本機,不送雲;轉錄存進本地 History。</li>
+      <li><strong>受限網路可手動裝模型</strong>:URL 公開可用,下載 <code>.bin</code>/<code>.gguf</code> 丟進 <code>models/</code> 重啟即認;也能用 HF 共用快取裡的模型。</li>
+      <li><strong>自訂 Whisper 模型</strong>:放微調/社群 GGML <code>.bin</code> 自動出現在「Custom Models」。</li>
+      <li><strong>release 簽章驗證</strong>:用 Tauri updater 的 minisign 格式簽章,公鑰在 <code>src-tauri/tauri.conf.json</code>,可自行 <code>minisign -Vm</code> 驗證(別用 gpg)。</li>
+    </ul>
+  </section>
+
+  <section id="platform">
+    <h2><span class="num">⑦</span> 平台注意事項</h2>
+    <p>README 很誠實地列了各平台的坑(這種「貼字進別的 app」的工具天生踩很多系統邊界):</p>
+    <ul>
+      <li><strong>macOS</strong>:藍牙耳機麥克風錄音時會降播放音質(藍牙切雙向);含 <code>fn</code>(Globe)鍵的快捷鍵<strong>只在 Apple 鍵盤有效</strong>(第三方鍵盤的 Fn 在韌體處理、不送事件,硬體限制非 bug)。</li>
+      <li><strong>Windows</strong>:無法貼進以系統管理員權限執行的 app(需 Handy 也以管理員執行);Vulkan overlay/截圖掛鉤可能衝突(預設跳過 implicit layers)。</li>
+      <li><strong>Linux</strong>:最多坑——需裝文字輸入工具(xdotool/wtype/dotool)、<code>gtk-layer-shell</code> 執行庫、WebKit renderer 的環境變數、Wayland 全域快捷鍵要靠 DE/WM 綁 CLI、overlay 預設關閉以免搶焦點。</li>
+    </ul>
+    <p>安裝:Releases 或官網下載;macOS 另有 Homebrew cask(<code>brew install --cask handy</code>)、Windows 有 winget(皆非官方維護);Debian/Ubuntu 用 <code>sudo apt install ./Handy_*.deb</code> 以自動裝依賴。</p>
+  </section>
+
+  <section id="notes">
+    <h2><span class="num">⑧</span> 重點 · 關聯 · 來源</h2>
+    <h3>七個帶得走的重點</h3>
+    <ol>
+      <li><strong>按鍵→說→貼</strong>的離線語音輸入:文字進游標所在的任何 app,<strong>全程本機、不送雲</strong>。</li>
+      <li>本地管線:<strong>Silero VAD 濾靜音 → Whisper/Parakeet 轉錄 →(可選後處理/hook)→ 貼上</strong>。</li>
+      <li>兩條模型路線:<strong>Whisper(多尺寸、GPU 加速)</strong> vs <strong>Parakeet V3(CPU、自動語言偵測)</strong>。</li>
+      <li>技術棧:<strong>Tauri(Rust)+ ggml/whisper + Silero</strong>,跨 Win/mac/Linux。</li>
+      <li>觸發方式多元:快捷鍵 / <strong>CLI 旗標</strong> / <strong>Unix 訊號</strong> / Raycast,都驅動同一執行實例。</li>
+      <li>可擴充:<strong>LLM 後處理</strong>、貼出前的 <strong>transcription hook</strong>、自訂 Whisper 模型。</li>
+      <li>隱私優先、可手動裝模型、release 用 <strong>minisign 簽章</strong>驗證;MIT(品牌不開源)。</li>
+    </ol>
+    <div class="related">
+      <a href="./voxemw.html">
+        <div class="rel-title">🎙️ VoxEMW</div>
+        <div class="rel-sub">本地語音數字人管線(聽+答+說)</div>
+      </a>
+      <a href="./gemma-translator.html">
+        <div class="rel-title">💬 Gemma Translator</div>
+        <div class="rel-sub">端側離線口譯(同本地小模型思路)</div>
+      </a>
+      <a href="./kokoro-tts.html">
+        <div class="rel-title">🗣️ Kokoro-TTS</div>
+        <div class="rel-sub">語音這條線的輸出端(開源 TTS)</div>
+      </a>
+      <a href="./index.html">
+        <div class="rel-title">📚 AI 學習總目錄</div>
+        <div class="rel-sub">learn 區所有單元</div>
+      </a>
+    </div>
+    <div class="callout info" style="margin-top:14px;">
+      <strong>來源:</strong>整理自 GitHub 倉庫 <a href="https://github.com/cjpais/Handy" style="color:var(--link)">cjpais/Handy</a>(MIT)的 README 與官網 <a href="https://handy.computer" style="color:var(--link)">handy.computer</a>。運作管線、模型路線(Whisper/Parakeet)、技術棧(Tauri/ggml/Silero)、快捷鍵與貼上機制、CLI/訊號/hook 擴充點、各平台注意事項均引自 README;版本與細節持續演進,以倉庫最新內容為準。README 註明品牌(名稱/logo)非開源,fork 須自用品牌。本頁為中立技術整理。</div>
+  </section>
+
+
+  <div class="footer">
+    <p>JustKM · AI 學習總目錄 · <a href="./index.html">← 回到 learn</a></p>
+  </div>
+
+</div>
+
+<script>
+  (function() {
+    const KEY = 'justkm-font-scale';
+    const STEP = 0.1, MIN = 0.7, MAX = 1.6, DEFAULT = 1.0;
+    const root = document.documentElement;
+    const valEl = document.getElementById('fa-value');
+    function apply(scale) {
+      scale = Math.max(MIN, Math.min(MAX, scale));
+      scale = Math.round(scale * 100) / 100;
+      root.style.setProperty('--font-scale', scale);
+      valEl.textContent = Math.round(scale * 100) + '%';
+      try { localStorage.setItem(KEY, scale); } catch(e) {}
+    }
+    let saved = DEFAULT;
+    try { const v = localStorage.getItem(KEY); if (v) saved = parseFloat(v) || DEFAULT; } catch(e) {}
+    apply(saved);
+    document.getElementById('fa-dec').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); });
+    document.getElementById('fa-inc').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); });
+    document.getElementById('fa-reset').addEventListener('click', () => apply(DEFAULT));
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === '+' || e.key === '=')) { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '-') { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '0') { e.preventDefault(); apply(DEFAULT); }
+    });
+  })();
+</script>
+
+</body>
+</html>
