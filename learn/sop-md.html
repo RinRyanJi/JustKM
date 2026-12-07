@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>SOP.md:給 AI 代理的「程序性記憶 + 痕跡路由」開放規格 · JustKM</title>
+  <style>
+    :root {
+      --canvas: #ffffff; --page: #fafaf9; --surface: #f6f5f4;
+      --ink: #1a1a1a; --charcoal: #37352f; --slate: #5d5b54; --steel: #787671; --stone: #a4a097; --muted: #bbb8b1;
+      --hairline: #e5e3df; --hairline-soft: #ede9e4; --hairline-strong: #c8c4be;
+      --primary: #5645d4; --primary-deep: #3a2a99; --on-primary: #ffffff;
+      --navy: #0a1530; --navy-mid: #1a2a52;
+      --link: #0075de;
+      --orange: #dd5b00; --pink: #ff64c8; --purple: #7b3ff2; --teal: #2a9d99; --green: #1aae39; --error: #e03131;
+      --tint-peach: #ffe8d4; --tint-rose: #fde0ec; --tint-mint: #d9f3e1; --tint-lavender: #e6e0f5; --tint-sky: #dcecfa; --tint-yellow: #fef7d6; --tint-gray: #f0eeec;
+      --code-bg: #f6f5f4;
+      --font-scale: 1;
+    }
+    html { font-size: calc(16px * var(--font-scale)); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: "Inter", -apple-system, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      background: var(--page); color: var(--charcoal); line-height: 1.75; min-height: 100vh; padding: 40px 20px 80px; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 980px; margin: 0 auto; }
+    .font-adjuster { position: fixed; top: 16px; right: 16px; z-index: 999; background: var(--canvas); border: 1px solid var(--hairline);
+      border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 4px; box-shadow: 0 4px 14px rgba(16,16,16,0.08); }
+    .font-adjuster button { background: #fff; border: 1px solid var(--hairline); color: var(--charcoal); width: 32px; height: 32px;
+      border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+    .font-adjuster button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .font-adjuster .fa-label { font-size: 0.6875rem; color: var(--stone); margin: 0 4px; letter-spacing: 0.5px; }
+    .font-adjuster .fa-value { font-size: 0.6875rem; color: var(--primary); font-weight: 700; min-width: 36px; text-align: center; font-family: 'SF Mono', monospace; }
+    .back-home { display: inline-block; margin-bottom: 20px; color: var(--primary); text-decoration: none; font-size: 0.875rem;
+      padding: 6px 14px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+    .back-home:hover { border-color: var(--primary); }
+    .hero { background: var(--navy); border-radius: 18px; padding: 40px 36px; margin-bottom: 26px; position: relative; overflow: hidden; box-shadow: 0 12px 30px rgba(10,21,48,0.16); }
+    .hero::after { content: ''; position: absolute; top: 22px; right: 30px; width: 130px; height: 60px;
+      background-image: radial-gradient(circle, #5645d4 6px, transparent 7px), radial-gradient(circle, #2a9d99 6px, transparent 7px), radial-gradient(circle, #dd5b00 6px, transparent 7px), radial-gradient(circle, #f5d75e 6px, transparent 7px);
+      background-position: 0 0, 34px 18px, 68px 2px, 100px 22px; background-repeat: no-repeat; opacity: .9; }
+    .hero h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.6px; margin-bottom: 8px; color: #fff; line-height: 1.3; }
+    .hero .sub { color: #b9c2d6; font-size: 0.9375rem; margin-bottom: 16px; }
+    .badge { display: inline-block; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 20px;
+      padding: 4px 12px; font-size: 0.7rem; color: #e7ebf3; margin-right: 6px; margin-bottom: 6px; }
+    .badge.blue { color: #bcd8ff; border-color: rgba(120,180,255,.4); }
+    .badge.green { color: #b6f0c4; border-color: rgba(60,200,120,.4); }
+    .badge.orange { color: #ffcf9e; border-color: rgba(255,160,80,.4); }
+    .toc { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 14px; padding: 18px 22px; margin-bottom: 26px; box-shadow: 0 1px 3px rgba(16,16,16,0.04); }
+    .toc-title { font-size: 0.72rem; font-weight: 700; color: var(--stone); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 4px; }
+    .toc a { color: var(--slate); text-decoration: none; font-size: 0.8125rem; padding: 5px 10px; border-radius: 7px; transition: all 0.15s; }
+    .toc a:hover { color: var(--primary); background: var(--tint-lavender); }
+    section { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 16px; padding: 28px 32px; margin-bottom: 22px; scroll-margin-top: 20px; box-shadow: 0 1px 3px rgba(16,16,16,0.03); }
+    section h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; letter-spacing: -0.3px; color: var(--ink); }
+    section h2 .num { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 7px; color: #fff; font-size: 0.8125rem; font-weight: 800; background: var(--primary); border-radius: 8px; }
+    section h3 { font-size: 1.0625rem; font-weight: 700; color: var(--primary); margin-top: 24px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+    section h4 { font-size: 0.875rem; font-weight: 700; color: var(--slate); margin-top: 18px; margin-bottom: 6px; }
+    section p { margin-bottom: 10px; color: var(--charcoal); font-size: 0.9rem; }
+    section ul, section ol { padding-left: 22px; margin-bottom: 14px; color: var(--charcoal); font-size: 0.9rem; }
+    section li { margin-bottom: 6px; }
+    section strong { color: var(--ink); }
+    section code { font-family: 'SF Mono', Menlo, monospace; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 0.82rem; }
+    th { text-align: left; background: var(--surface); color: var(--ink); padding: 9px 12px; border: 1px solid var(--hairline); font-weight: 700; overflow-wrap: anywhere; }
+    td { padding: 9px 12px; border: 1px solid var(--hairline); color: var(--slate); vertical-align: top; overflow-wrap: anywhere; }
+    tr:hover td { background: #fbfbfa; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 12px 0 18px; }
+    .table-wrap table { margin: 0; }
+    pre { background: #0d1526; border: 1px solid #22304e; border-radius: 10px; padding: 16px 18px; overflow-x: auto; margin: 10px 0 14px; font-size: 0.76rem; line-height: 1.62; color: #d7deee; font-family: 'SF Mono', Menlo, monospace; }
+    pre .cm { color: #7f8db0; }
+    pre .kw { color: #ffcf9e; }
+    pre .st { color: #b6f0c4; }
+    p code, li code, td code { background: var(--code-bg); border: 1px solid var(--hairline); padding: 1px 5px; border-radius: 4px; font-size: 0.78rem; color: var(--orange); }
+    .fig { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 16px; margin: 16px 0; text-align: center; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .fig svg { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; }
+    .figcap { font-size: 0.72rem; color: var(--stone); margin-top: 8px; text-align: center; }
+    .fig .scroll-hint { display: none; font-size: 0.68rem; color: var(--primary); margin-bottom: 8px; font-weight: 700; }
+    .callout { border-left: 3px solid var(--primary); background: var(--tint-lavender); padding: 13px 16px; border-radius: 0 10px 10px 0; margin: 12px 0 16px; font-size: 0.86rem; color: var(--charcoal); }
+    .callout.tip { border-left-color: var(--green); background: var(--tint-mint); }
+    .callout.warn { border-left-color: var(--orange); background: var(--tint-yellow); }
+    .callout.info { border-left-color: var(--primary); background: var(--tint-lavender); }
+    .callout strong { color: var(--ink); }
+    .footer { text-align: center; color: var(--stone); font-size: 0.75rem; margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--hairline); }
+    .footer a { color: var(--primary); text-decoration: none; }
+    .related { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px 20px; margin: 12px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .related a { color: var(--primary); text-decoration: none; font-size: 0.875rem; padding: 11px 15px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--canvas); transition: all 0.15s; display: block; }
+    .related a:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(86,69,212,0.10); }
+    .related .rel-title { color: var(--ink); font-weight: 700; }
+    .related .rel-sub { color: var(--stone); font-size: 0.75rem; margin-top: 2px; }
+    @media (max-width: 640px) {
+      body { padding: 22px 12px 60px; }
+      .container { max-width: 100%; }
+      section { padding: 20px 15px; }
+      .hero { padding: 26px 18px; }
+      .hero h1 { font-size: 1.18rem; }
+      .hero .sub { font-size: 0.84rem; }
+      section h2 { font-size: 1.12rem; }
+      .related { grid-template-columns: 1fr; }
+      .toc-grid { grid-template-columns: 1fr 1fr; }
+      .hero::after { display: none; }
+      .font-adjuster { top: 8px; right: 8px; padding: 4px 6px; }
+      .font-adjuster button { width: 28px; height: 28px; font-size: 12px; }
+      table { font-size: 0.78rem; }
+      th, td { padding: 7px 9px; }
+      .fig { padding: 10px 8px; }
+      .fig svg { min-width: 560px; }
+      .fig .scroll-hint { display: block; }
+      .table-wrap table { min-width: 540px; }
+      .table-wrap::before { content: "\2190 \5DE6\53F3\6ED1\52D5\770B\5B8C\6574\8868\683C \2192"; display: block; font-size: 0.68rem; color: var(--primary); font-weight: 700; margin-bottom: 6px; }
+    }
+    @media (max-width: 380px) { .toc-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="font-adjuster" role="group" aria-label="字級調整">
+  <button id="fa-dec" title="字級變小 (-)" aria-label="字級變小">A−</button>
+  <span class="fa-label">字級</span>
+  <span class="fa-value" id="fa-value">100%</span>
+  <button id="fa-inc" title="字級變大 (+)" aria-label="字級變大">A+</button>
+  <button id="fa-reset" title="重設 (100%)" aria-label="重設字級" style="font-size:11px;">⟲</button>
+</div>
+
+<div class="container">
+
+  <a class="back-home" href="./index.html">← 回到 AI 學習總目錄</a>
+
+  <div class="hero">
+    <h1>🧠 SOP.md:給 AI 代理的程序性記憶與痕跡路由規格</h1>
+    <p class="sub">一份開放、純文字、Git 原生、零依賴的規格。現在 AI 代理有 <strong>MCP</strong>(工具)、<strong>SKILL.md</strong>(原子動作)、<strong>AGENTS.md</strong>(倉庫規則)、聊天記錄(情節記憶)、向量 RAG(語意記憶)——但長跑、跨專案的任務失敗多半出在<strong>程序性記憶</strong>:協調有狀態的資料流契約、強制不可逆的人工簽核、防跨檔規則漂移、在端點劣化時調整路由。SOP.md 就補這層,用兩層設計:<strong>靜態硬骨架(組合 DAG + 契約)</strong> + <strong>動態痕跡疊層(trails.log,讀時半衰期衰減)</strong>。規格 CC BY 4.0、程式 Apache 2.0。</p>
+    <div><span class="badge blue">程序性記憶層 · 坐落 MCP/SKILL/AGENTS 之上</span>
+      <span class="badge green">純文字 · Git 原生 · 零依賴(Python stdlib)</span>
+      <span class="badge orange">靜態 DAG 契約 + stigmergy 痕跡衰減路由</span></div>
+  </div>
+
+  <nav class="toc">
+    <div class="toc-title">📑 目錄</div>
+    <div class="toc-grid">
+      <a href="#tldr">⓪ 一句話總結</a>
+      <a href="#taxonomy">① 代理記憶分類學與它補的洞</a>
+      <a href="#twolayer">② 兩層架構總覽</a>
+      <a href="#layer1">③ Layer 1:靜態硬骨架</a>
+      <a href="#layer2">④ Layer 2:動態痕跡(5 符號)</a>
+      <a href="#stigmergy">⑤ 為什麼 stigmergy 聰明</a>
+      <a href="#eval">⑥ 實證 A/B 與誠實邊界</a>
+      <a href="#use">⑦ 怎麼用:CLI/安裝/漸進採用</a>
+      <a href="#notes">⑧ 重點 · 關聯 · 來源</a>
+    </div>
+  </nav>
+
+  <section id="tldr">
+    <h2><span class="num">⓪</span> 一句話總結</h2>
+    <p><strong>一套讓 AI 代理「記得怎麼把一件長流程做對」的純文字規格。</strong>MCP 解決「怎麼呼叫工具」、SKILL.md 解決「一個無狀態的原子技能」、AGENTS.md 解決「這個 repo 的規則」;但像發版、對帳、稽核、跨系統發佈這種<strong>跨天、跨專案、要人工簽核</strong>的工作,出錯的往往是「步驟的狀態、資料流契約、不可逆的核可邊界、以及端點壞掉後要改走哪條路」。SOP.md 把這些用兩層純文字表達:<strong>一層是不會變的硬骨架(組合 DAG + 契約)</strong>,<strong>一層是會隨時間衰減的執行痕跡(trails.log)</strong>。零資料庫、零背景程式、跟著 Git 走。</p>
+    <div class="callout info"><strong>它在這份筆記裡的位置:</strong>這是「<strong>給代理的記憶/上下文標準</strong>」這條線——和 MCP、<a href="./ai-coding-agent-power-techniques.html" style="color:var(--link)">SKILL.md / Agent 工作流</a> 是同一個協定棧的不同層。它和站內那些「一句話 → 產出」的 Agent Skill(<a href="./machine-skill.html" style="color:var(--link)">Machine Skill</a>、<a href="./video-shotcraft.html" style="color:var(--link)">video-shotcraft</a>)剛好互補:那些是原子技能,SOP.md 是<strong>把技能編排成有狀態、可續跑、會自我調整的長流程</strong>的那層。作者 Yuanbo Hu(@Hooosberg),v0.3.1,有 Zenodo DOI。</div>
+  </section>
+
+  <section id="taxonomy">
+    <h2><span class="num">①</span> 代理記憶分類學與它補的洞</h2>
+    <p>把 AI 代理的「記憶/上下文」攤開看,每一層都有既有方案,唯獨<strong>程序性記憶</strong>一直沒有好的純文字標準:</p>
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看完整圖 →</div>
+      <svg viewBox="0 0 720 250" role="img" aria-label="代理協定棧與記憶分類:由下而上——工具介面層(MCP、function calling)管怎麼呼叫工具;原子能力層(SKILL.md、plugins)是無狀態單一技能;倉庫靜態上下文(AGENTS.md、CLAUDE.md、.cursorrules)是單一 repo 的規則;情節記憶(聊天記錄、Mem0)是歷史對話,線性累積會撐爆 context;語意記憶(向量 RAG、GraphRAG)是靜態事實,沒有因果步驟順序。最上面、橫跨全部的是程序性記憶——跨專案的有狀態工作流、契約、人工閘門與經驗路由,這正是 SOP.md 補的層,坐落在 MCP、SKILL.md、AGENTS.md 之上。">
+        <g font-family="sans-serif">
+          <rect x="60" y="22" width="600" height="40" rx="9" fill="#e6e0f5" stroke="#5645d4" stroke-width="2"/>
+          <text x="360" y="40" text-anchor="middle" font-size="10" font-weight="800" fill="#3a2a99">🧠 程序性記憶 ← SOP.md</text>
+          <text x="360" y="55" text-anchor="middle" font-size="7.4" fill="#5d5b54">跨專案有狀態工作流 · 資料流契約 · 人工簽核閘門 · 經驗路由(純文字 DAG + 痕跡衰減)</text>
+          <text x="360" y="80" text-anchor="middle" font-size="7.6" fill="#787671">↑ 坐落於下列各層之上,協調它們成為長流程 ↑</text>
+          <rect x="30" y="92" width="150" height="48" rx="8" fill="#dcecfa" stroke="#0075de" stroke-width="1.3"/><text x="105" y="112" text-anchor="middle" font-size="8.4" font-weight="700" fill="#005bb0">工具介面</text><text x="105" y="127" text-anchor="middle" font-size="7" fill="#5d5b54">MCP · function calling</text>
+          <rect x="190" y="92" width="150" height="48" rx="8" fill="#dcecfa" stroke="#0075de" stroke-width="1.3"/><text x="265" y="112" text-anchor="middle" font-size="8.4" font-weight="700" fill="#005bb0">原子能力</text><text x="265" y="127" text-anchor="middle" font-size="7" fill="#5d5b54">SKILL.md · plugins(無狀態)</text>
+          <rect x="350" y="92" width="150" height="48" rx="8" fill="#dcecfa" stroke="#0075de" stroke-width="1.3"/><text x="425" y="112" text-anchor="middle" font-size="8.4" font-weight="700" fill="#005bb0">倉庫靜態上下文</text><text x="425" y="127" text-anchor="middle" font-size="7" fill="#5d5b54">AGENTS.md · CLAUDE.md</text>
+          <rect x="510" y="92" width="180" height="48" rx="8" fill="#dcecfa" stroke="#0075de" stroke-width="1.3"/><text x="600" y="112" text-anchor="middle" font-size="8.4" font-weight="700" fill="#005bb0">Git / CI</text><text x="600" y="127" text-anchor="middle" font-size="7" fill="#5d5b54">GitHub Actions 等</text>
+          <rect x="130" y="160" width="220" height="48" rx="8" fill="#d9f3e1" stroke="#1aae39" stroke-width="1.3"/><text x="240" y="180" text-anchor="middle" font-size="8.4" font-weight="700" fill="#137a29">情節記憶</text><text x="240" y="195" text-anchor="middle" font-size="7" fill="#5d5b54">聊天記錄 · Mem0(線性累積撐爆 context)</text>
+          <rect x="370" y="160" width="220" height="48" rx="8" fill="#d9f3e1" stroke="#1aae39" stroke-width="1.3"/><text x="480" y="180" text-anchor="middle" font-size="8.4" font-weight="700" fill="#137a29">語意記憶</text><text x="480" y="195" text-anchor="middle" font-size="7" fill="#5d5b54">向量 RAG · GraphRAG(靜態事實,無步驟順序)</text>
+          <text x="360" y="232" text-anchor="middle" font-size="8" fill="#787671">既有方案各管一層;SOP.md 不取代任何一個,而是補上「把它們編排成長流程」的程序性記憶層</text>
+        </g>
+      </svg>
+      <div class="figcap">▲ SOP.md 不是另一個 MCP/SKILL.md 的替代品——它<strong>坐在它們之上</strong>,透過一個橋接技能(<code>sop-runner/SKILL.md</code>)去編排這些層,成為有狀態、可跨 session 續跑的流程。</div>
+    </div>
+  </section>
+
+  <section id="twolayer">
+    <h2><span class="num">②</span> 兩層架構總覽</h2>
+    <p>SOP.md 刻意把「不該變的」和「本來就會變的」分成兩層,互不汙染:</p>
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看完整圖 →</div>
+      <svg viewBox="0 0 720 230" role="img" aria-label="兩層架構:Layer 1 靜態硬骨架是一個分層組合 DAG——master 工作流組合可重用的 sub 節點,每個 master 內的 units 以 inputs→gate→outputs 的資料流管線靜態驗證,加上 bind 槽位對應;還有工作區單一真相來源常數 env、邏輯目錄 @mounts、惰性繼承 extends、以及 run.yaml 的自動續跑狀態匯流排。這層很少變、可用 validate-graph 零 token 驗證。Layer 2 動態痕跡疊層是 trails.log——一個只追加的 5 符號執行足跡記錄,在讀取時才用指數半衰期惰性計算路由權重,不必手動維護靜態檔上的權重,並保留負向程序記憶。兩層解耦:骨架不會因為外部端點時好時壞而被改動。">
+        <defs><marker id="sl1" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#8a93ad"/></marker></defs>
+        <g font-family="sans-serif">
+          <rect x="16" y="20" width="688" height="92" rx="12" fill="#e6e0f5" stroke="#5645d4" stroke-width="1.8"/>
+          <text x="36" y="42" font-size="10" font-weight="800" fill="#3a2a99">Layer 1 — 靜態硬骨架(很少變,可零 token 驗證)</text>
+          <text x="36" y="62" font-size="7.8" fill="#37352f">分層組合 DAG:master 組合可重用 sub;每個 master 的 units = inputs → gate → outputs 管線 + bind 槽位</text>
+          <text x="36" y="78" font-size="7.8" fill="#37352f">env 單一真相常數 · @mounts 邏輯目錄 · extends 惰性繼承 · run.yaml 自動續跑狀態匯流排</text>
+          <text x="36" y="96" font-size="7.4" fill="#787671">sop_cli.py validate-graph 檢查 DAG 無環、資料流接線、env 漂移,全程不花 LLM token</text>
+          <rect x="16" y="130" width="688" height="80" rx="12" fill="#fef7d6" stroke="#dd5b00" stroke-width="1.8"/>
+          <text x="36" y="152" font-size="10" font-weight="800" fill="#b34700">Layer 2 — 動態痕跡疊層 trails.log(本來就會變)</text>
+          <text x="36" y="172" font-size="7.8" fill="#37352f">只追加的 5 符號執行足跡(+ − x ~ !);讀取時才用指數半衰期惰性算路由權重</text>
+          <text x="36" y="188" font-size="7.8" fill="#37352f">不必在靜態檔上手動維護權重;保留「負向程序記憶」(哪條路走過會踩雷)</text>
+          <text x="36" y="204" font-size="7.4" fill="#787671">外部端點時好時壞只動這層,硬骨架不被汙染</text>
+          <line x1="360" y1="112" x2="360" y2="128" stroke="#8a93ad" stroke-width="1.6" marker-end="url(#sl1)"/>
+        </g>
+      </svg>
+      <div class="figcap">▲ 這個「硬骨架 vs 痕跡」的分離是整份規格的核心洞見:流程的<strong>規則</strong>(不可逆簽核、資料流)是穩定的,應該靜態驗證;而<strong>哪條路現在好走</strong>是會變的,應該讓它像螞蟻費洛蒙一樣隨時間自然衰減,而不是去改規格檔。</div>
+    </div>
+  </section>
+
+  <section id="layer1">
+    <h2><span class="num">③</span> Layer 1:靜態硬骨架</h2>
+    <ul>
+      <li><strong>組合 DAG</strong>:<code>master</code> 工作流組合可重用的 <code>sub</code> 節點(多對多,共享節點入度 ≥ 2,比樹更一般);不容許 <code>sub→sub</code> 硬邊,重用一律經 master 管線 + <code>bind:</code> 槽位。和 Airflow/Make 不同:它是「可被 LLM 讀的宣告式契約」,不是背景排程 daemon。</li>
+      <li><strong>資料流契約</strong>:每個 master 的 <code>units</code> 以 <code>inputs → gate → outputs</code> 順序驗證,<code>bind:</code> 把上游產物接到下游槽位。</li>
+      <li><strong>工作區檔 <code>sop-workspace.yaml</code></strong>:宣告共享常數 <code>env</code>(單一真相來源,防跨檔漂移)、<code>mounts</code>(<code>@alias/...</code> 邏輯目錄,不搬動實體資料夾)、<code>registry</code>(多對多共享單元)、<code>extends:</code>(惰性繼承上游 hub)。</li>
+      <li><strong>三級 gate</strong>:<code>auto</code> / <code>checkpoint</code> / <code>human_signoff</code>——強制不可逆的人工簽核邊界。</li>
+      <li><strong>跨 session 續跑 <code>runs/&lt;id&gt;/run.yaml</code></strong>:記 active <code>sop_id</code>、<code>stage</code>、已驗證 <code>artifacts</code>、<code>blockers</code>。<strong>週一在 Claude Code 開的流程,週四能在 Antigravity 或 Codex 乾淨接著跑</strong>,不必翻聊天記錄。</li>
+      <li><strong>Field Notes 反向傳播</strong>:驗證過的經驗教訓標 <code>[verified: YYYY-MM]</code>(每單元軟上限 ≤ 12 條)寫進共享 sub 節點,所有相依的 master 立刻繼承。</li>
+    </ul>
+  </section>
+
+  <section id="layer2">
+    <h2><span class="num">④</span> Layer 2:動態痕跡(5 個符號)</h2>
+    <p>執行結果以單行追加到 <code>trails.log</code>(<code>日期 | 符號 | 目標 | 註記</code>),讀取時才用半衰期公式 <code>W = Σ sᵢ·2^(−(t−tᵢ)/Hᵢ)</code> 算權重(零背景程式):</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>符號</th><th>語意</th><th>權重</th><th>半衰期</th><th>讀時效果</th></tr></thead>
+      <tbody>
+        <tr><td><strong>+</strong></td><td>正向執行痕跡</td><td>+1.0</td><td>30 天</td><td>強化路徑;閒置 ≥90d 且 |W|&lt;0.15 退回「regrown grass」</td></tr>
+        <tr><td><strong>−</strong></td><td>輕微摩擦</td><td>−0.6</td><td>45 天</td><td>W ≤ −0.15 時剪除;自然恢復</td></tr>
+        <tr><td><strong>x</strong></td><td>硬性抑制(<strong>負向程序記憶</strong>)</td><td>−2.5</td><td>150 天</td><td>最高優先:擋住自動路由,除非更新的 + 痕跡超越;150 天後提示人工複查</td></tr>
+        <tr><td><strong>~</strong></td><td>冷卻期(<code>until:日期</code>,可加 <code>req:條件</code>)</td><td>0(日期/條件閘)</td><td>日曆到期</td><td>期間跳過但不抹正向歷史;到期後若 req 未驗證則顯示「前置條件閘」</td></tr>
+        <tr><td><strong>!</strong></td><td>一次性事件(如單次 502)</td><td>0</td><td>僅稽核</td><td>記下可追溯但不懲罰路由(只有 ! 的目標維持中性)</td></tr>
+      </tbody>
+    </table></div>
+    <p>狀態判定有嚴格優先序:<strong>x(硬擋)&gt; ~(冷卻中)&gt; req(前置未驗證)&gt; 摩擦 &gt; regrown grass &gt; 活躍/中性</strong>。<code>&lt;target&gt;</code> 是不透明抽象(CI runner、API 端點、DB 副本、LLM 供應商、發佈通道皆可),所以這套語意是領域無關的。</p>
+  </section>
+
+  <section id="stigmergy">
+    <h2><span class="num">⑤</span> 為什麼 stigmergy(費洛蒙痕跡)聰明</h2>
+    <p>Stigmergy 是生物學概念:螞蟻不直接溝通,而是在環境留費洛蒙痕跡,好路徑被反覆走就強化、沒走就蒸發(規格引了 Grassé 1959、黏菌網路 Tero 2010、螞蟻「禁止進入」訊號等)。SOP.md 把它用在代理路由上,解掉三個真實痛點:</p>
+    <ul>
+      <li><strong>不必手動維護權重</strong>:傳統做法把可靠度寫成每個節點的 YAML 數字,要人去改、會過時;trails.log 只追加一行事實,權重在<strong>讀取時才算</strong>,自然隨時間衰減。</li>
+      <li><strong>保留「負向記憶」</strong>:大多數記憶系統只記「什麼有用」;SOP.md 用 <code>x</code> 明確記住「這條路踩過雷」,且半衰期長達 150 天、優先序最高——避免代理一再撞同一堵牆。</li>
+      <li><strong>不汙染規格檔</strong>:外部端點時好時壞是高頻雜訊,把它關在一個只追加的 log 裡,硬骨架(流程規則)保持乾淨、可靜態驗證。實驗 2 就顯示這把「被改動的靜態檔」從 5 個降到 0。</li>
+    </ul>
+    <div class="callout tip"><strong>防膨脹設計:</strong>長跑的 log 一定會脹,SOP.md 不加資料庫或背景 GC,而是借「熱索引上限 + 依型別剪枝」:<code>runs/</code> 只留活躍批次、完成的移到 <code>archive/</code>(讓續跑 O(1));<code>trails.log</code> 150 條軟上限自我壓縮(摺疊重複的 +/−、丟過期的 ~ 與舊 !,但<strong>永遠保留活躍的 x 否決</strong>);Field Notes ≤ 12 條;pre-commit <code>sanitize</code> 擋洩漏的路徑/密鑰/個資。</div>
+  </section>
+
+  <section id="eval">
+    <h2><span class="num">⑥</span> 實證 A/B 與誠實邊界</h2>
+    <p>規格附了兩個對照盲測(同模型、隔離子代理):</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>實驗</th><th>比較</th><th>關鍵結果</th></tr></thead>
+      <tbody>
+        <tr><td>實驗 1(27 份真實文件,257.8 kB)</td><td>扁平資料夾 vs SOP.md Layer 1</td><td>盲測 context 讀取量 <strong>−81.5%</strong>(309.1→57.3 kB)、端到端延遲 −50.8%、跨 session 續跑負載 −88.8%、跨檔規則衝突 5→0,<strong>規則召回 20/20 平手</strong></td></tr>
+        <tr><td>實驗 2(3 時代失憶接力,185 天模擬)</td><td>明確 YAML 權重 vs trails.log</td><td>累計輸出 token <strong>−48.3%</strong>、寫檔操作 −72.2%、<strong>被改動的靜態檔 5→0</strong>;代價是工具輸出讀量 +8.3%(已揭露為沙箱內 smell.py 重讀,整合後消失)</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout warn"><strong>作者自己標的有效性邊界(值得學的誠實):</strong>實驗 1 只是單一真實語料(N=27)、單一模型家族;實驗 2 是 6 通道的受控時間模擬,不是 6 個月真實縱貫研究,且暴露了一支 4.6 kB 的 smell.py 造成 +8.3% 讀量。README 明說「結果應解讀為<strong>受控的結構性證據,而非跨所有模型與領域的普適上界</strong>」。這種把 threats to validity 寫在正文的態度,比只報漂亮數字可信得多。</div>
+  </section>
+
+  <section id="use">
+    <h2><span class="num">⑦</span> 怎麼用:CLI / 安裝 / 漸進採用</h2>
+    <p><strong>安裝</strong>(agent 無關,任何能讀本機檔案的代理都能跑):</p>
+    <pre><code><span class="cm"># 通用 Agent Skills CLI(自動偵測或 -a claude-code/codex/gemini-cli/cursor…)</span>
+npx skills add hooosberg/SOP.md --skill sop-runner
+<span class="cm"># 或零依賴直接跑 CLI(不必 clone)</span>
+uvx --from git+https://github.com/hooosberg/SOP.md sop-md validate-graph sop-workspace.yaml</code></pre>
+    <p><strong>零依賴 CLI</strong>(<code>sop_cli.py</code>,純 Python 3 stdlib):<code>validate</code>(schema+RFC2119 不變量)、<code>validate-graph</code>(DAG 無環/資料流/env 漂移)、<code>activate</code>(意圖稀疏啟動 + run.yaml 續跑 + 痕跡 smell)、<code>smell</code>(算讀時權重)、<code>trail</code>(追加一行足跡)、<code>impact</code>(共享節點影響半徑)、<code>graph</code>(匯出 Mermaid)、<code>sanitize</code>(pre-commit 洩漏稽核)。也有 drop-in GitHub Action。</p>
+    <p><strong>三級漸進採用</strong>(不逼你一步到位):<strong>Level 0</strong> 一個 SOP + 一個 run.yaml(不用工作區檔);<strong>Level 1</strong> 多專案共享護欄時才加 <code>sop-workspace.yaml</code> + <code>extends:</code>;<strong>Level 2</strong> 真實遇到成功/限流/維護窗/硬封時才追加 trails.log。觸發用自然語言(「resume the release workflow」),瑣碎一次性任務不會去掃工作區圖(條件式隱性觸發)。</p>
+  </section>
+
+  <section id="notes">
+    <h2><span class="num">⑧</span> 重點 · 關聯 · 來源</h2>
+    <h3>七個帶得走的重點</h3>
+    <ol>
+      <li>SOP.md 補的是<strong>程序性記憶</strong>:跨專案、有狀態、要簽核、會隨經驗調路由的長流程——<strong>坐在 MCP/SKILL.md/AGENTS.md 之上</strong>。</li>
+      <li>兩層解耦:<strong>靜態硬骨架(組合 DAG + inputs→gate→outputs 契約)</strong> + <strong>動態 trails.log(讀時半衰期衰減)</strong>。</li>
+      <li>骨架可用 <code>validate-graph</code> <strong>零 token 靜態驗證</strong>(DAG 無環、資料流、env 漂移)。</li>
+      <li>三級 gate(auto/checkpoint/<strong>human_signoff</strong>)+ <code>run.yaml</code> 讓流程<strong>跨 session、跨工具續跑</strong>。</li>
+      <li>trails.log 的 <strong>5 符號 + 半衰期</strong>,保留 <code>x</code> 負向記憶、零手動維護、不汙染規格檔。</li>
+      <li>實證:context <strong>−81.5%</strong>(召回平手)、tokens <strong>−48.3%</strong>、靜態檔改動 5→0;作者誠實標了有效性邊界。</li>
+      <li>純文字、Git 原生、<strong>零依賴(Python stdlib)</strong>、agent 無關;規格 CC BY 4.0 / 程式 Apache 2.0。</li>
+    </ol>
+    <div class="related">
+      <a href="./ai-coding-agent-power-techniques.html">
+        <div class="rel-title">🚀 頂尖 AI 編程者進階全圖</div>
+        <div class="rel-sub">SKILL.md / Agent 工作流的脈絡(同協定棧)</div>
+      </a>
+      <a href="./machine-skill.html">
+        <div class="rel-title">⚙️ Machine Skill</div>
+        <div class="rel-sub">原子 Agent Skill;SOP.md 負責編排這類技能</div>
+      </a>
+      <a href="./slm-document-segmentation.html">
+        <div class="rel-title">📑 文件切塊</div>
+        <div class="rel-sub">另一個「給代理的上下文/記憶」工程</div>
+      </a>
+      <a href="./index.html">
+        <div class="rel-title">📚 AI 學習總目錄</div>
+        <div class="rel-sub">learn 區所有單元</div>
+      </a>
+    </div>
+    <div class="callout info" style="margin-top:14px;">
+      <strong>來源:</strong>整理自 GitHub 倉庫 <a href="https://github.com/hooosberg/SOP.md" style="color:var(--link)">hooosberg/SOP.md</a>(v0.3.1)的 README/白皮書與規格(RFC 2119)。協定棧定位、兩層架構、5 符號半衰期表、三級 gate、CLI、三級漸進採用、相容矩陣與兩個 A/B 實驗數字均引自 README;實驗結論依作者揭示為<strong>受控結構性證據、非普適上界</strong>(含 +8.3% 讀量的沙箱 artifact)。規格 CC BY 4.0、參考 CLI/技能 Apache 2.0,作者 Yuanbo Hu(@Hooosberg),Zenodo DOI 10.5281/zenodo.24857582。本頁為中立技術整理。</div>
+  </section>
+
+
+  <div class="footer">
+    <p>JustKM · AI 學習總目錄 · <a href="./index.html">← 回到 learn</a></p>
+  </div>
+
+</div>
+
+<script>
+  (function() {
+    const KEY = 'justkm-font-scale';
+    const STEP = 0.1, MIN = 0.7, MAX = 1.6, DEFAULT = 1.0;
+    const root = document.documentElement;
+    const valEl = document.getElementById('fa-value');
+    function apply(scale) {
+      scale = Math.max(MIN, Math.min(MAX, scale));
+      scale = Math.round(scale * 100) / 100;
+      root.style.setProperty('--font-scale', scale);
+      valEl.textContent = Math.round(scale * 100) + '%';
+      try { localStorage.setItem(KEY, scale); } catch(e) {}
+    }
+    let saved = DEFAULT;
+    try { const v = localStorage.getItem(KEY); if (v) saved = parseFloat(v) || DEFAULT; } catch(e) {}
+    apply(saved);
+    document.getElementById('fa-dec').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); });
+    document.getElementById('fa-inc').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); });
+    document.getElementById('fa-reset').addEventListener('click', () => apply(DEFAULT));
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === '+' || e.key === '=')) { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '-') { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '0') { e.preventDefault(); apply(DEFAULT); }
+    });
+  })();
+</script>
+
+</body>
+</html>
