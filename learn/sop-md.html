@@ -143,7 +143,8 @@
       <a href="#stigmergy">⑤ 為什麼 stigmergy 聰明</a>
       <a href="#eval">⑥ 實證 A/B 與誠實邊界</a>
       <a href="#use">⑦ 怎麼用:CLI/安裝/漸進採用</a>
-      <a href="#notes">⑧ 重點 · 關聯 · 來源</a>
+      <a href="#spec">⑧ 規範細節(SPEC / RFC 2119)</a>
+      <a href="#notes">⑨ 重點 · 關聯 · 來源</a>
     </div>
   </nav>
 
@@ -265,8 +266,44 @@ uvx --from git+https://github.com/hooosberg/SOP.md sop-md validate-graph sop-wor
     <p><strong>三級漸進採用</strong>(不逼你一步到位):<strong>Level 0</strong> 一個 SOP + 一個 run.yaml(不用工作區檔);<strong>Level 1</strong> 多專案共享護欄時才加 <code>sop-workspace.yaml</code> + <code>extends:</code>;<strong>Level 2</strong> 真實遇到成功/限流/維護窗/硬封時才追加 trails.log。觸發用自然語言(「resume the release workflow」),瑣碎一次性任務不會去掃工作區圖(條件式隱性觸發)。</p>
   </section>
 
+  <section id="spec">
+    <h2><span class="num">⑧</span> 規範細節(SPEC / RFC 2119)</h2>
+    <p>正式 SPEC(v0.3,RFC 2119 的 MUST/SHOULD 用語)把 README 的概念釘成可驗證的契約,幾個值得記的規範點:</p>
+    <h3>通用耦合模型:每個節點四個正交介面</h3>
+    <p>讓 master 流程與底層工具(腳本/試算表/資料庫/CLI/GUI)鬆耦合——每個 SOP 節點只暴露四件事:</p>
+    <ul>
+      <li><strong><code>inputs</code></strong>(上游資訊契約):開始前 <strong>MUST</strong> 存在的具名資料/產物。</li>
+      <li><strong><code>outputs</code></strong>(下游交付契約):完成時寫回的具名、可驗證產物。</li>
+      <li><strong><code>gate</code></strong>(問責邊界):<code>auto</code> / <code>checkpoint</code>(存不可變稽核快照) / <code>human_signoff</code>(停在暫存態等人核可)。</li>
+      <li><strong><code>state_file</code></strong>(<code>run.yaml</code> 情節狀態匯流排):跨 session/跨客戶端記 <code>stage/status/artifacts/units/blockers</code>。</li>
+    </ul>
+    <h3>Frontmatter 契約 schema(master vs sub)</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>kind</th><th>必填</th><th>選填</th></tr></thead>
+      <tbody>
+        <tr><td><strong>master</strong></td><td><code>sop_version:"0.3"</code>、<code>id</code>(kebab-case)、<code>kind:master</code>、<code>title</code>、<code>gate</code>、<code>state_file</code>、<code>units</code></td><td><code>triggers</code>(意圖稀疏啟動的關鍵詞)、<code>inputs</code>、<code>outputs</code>、<code>summary</code>、<code>last_verified</code></td></tr>
+        <tr><td><strong>sub</strong></td><td><code>sop_version</code>、<code>id</code>、<code>kind:sub</code>、<code>title</code>、<code>inputs</code>、<code>outputs</code>、<code>gate</code></td><td><code>status</code>(active/experimental/deprecated)、<code>resources</code>(isolation/mutex)、<code>summary</code>、<code>last_verified</code></td></tr>
+      </tbody>
+    </table></div>
+    <p>檔案 <strong>MUST</strong> 用 UTF-8、以 YAML frontmatter 開頭,對 <code>schema/sop-frontmatter.schema.json</code> 驗證。工作區命名:<code>registry</code> 用無冒號 key、以 <code>sop://&lt;key&gt;</code> 引用;<code>mounts</code> 以 <code>@alias/...</code> 引用實體資料夾;<code>extends</code> 惰性繼承上游 hub 的 env/mounts/registry/trails。</p>
+    <h3>硬規範(幾條關鍵的 MUST)</h3>
+    <ul>
+      <li><strong>禁密鑰</strong>:secrets / 密碼 / API key / token <strong>MUST NEVER</strong> 放進 <code>env:</code> 或任何 SOP 檔;<code>env</code> 常數 <strong>MUST NOT</strong> 跨檔複製貼上(防靜默漂移)。</li>
+      <li><strong>不可逆必經人核</strong>:所有不可逆的外部/財務/法律/生產轉換 <strong>MUST</strong> 強制 <code>gate: human_signoff</code>。</li>
+      <li><strong>x 不可擅自下</strong>:單次暫時性網路閃斷後,代理 <strong>MUST NOT</strong> 擅自對共享節點下 <code>x</code> 硬抑制;永久抑制 <strong>SHOULD</strong> 經 <code>human_signoff</code> 確認。</li>
+      <li><strong>Field Notes 須 pattern 級</strong>:<strong>MUST NOT</strong> 含一次性 log 的原始時間戳、個人家目錄路徑、憑證或機密。</li>
+    </ul>
+    <h3>靜態驗證與治理(validate-graph 的四項檢查)</h3>
+    <ol>
+      <li><strong>契約與連結完整性</strong>:所有 <code>sop://</code>、相對路徑、<code>@mount</code> 都解析得乾淨。</li>
+      <li><strong>環檢測(DAG 不變量)</strong>:沒有循環的 master/sub 相依。</li>
+      <li><strong>資料流健全性</strong>:每個 unit 套 <code>bind:</code> 後的 <code>inputs</code> 都被 master inputs 或前序 units 的 outputs 滿足,且 master 宣告的 outputs 都有產出。</li>
+      <li><strong>治理與隱私邊界</strong>:不可逆轉換強制 <code>human_signoff</code>、<code>sanitize</code> 零憑證/個資洩漏、<code>env</code> 常數不被重複硬編。</li>
+    </ol>
+  </section>
+
   <section id="notes">
-    <h2><span class="num">⑧</span> 重點 · 關聯 · 來源</h2>
+    <h2><span class="num">⑨</span> 重點 · 關聯 · 來源</h2>
     <h3>七個帶得走的重點</h3>
     <ol>
       <li>SOP.md 補的是<strong>程序性記憶</strong>:跨專案、有狀態、要簽核、會隨經驗調路由的長流程——<strong>坐在 MCP/SKILL.md/AGENTS.md 之上</strong>。</li>
@@ -296,7 +333,7 @@ uvx --from git+https://github.com/hooosberg/SOP.md sop-md validate-graph sop-wor
       </a>
     </div>
     <div class="callout info" style="margin-top:14px;">
-      <strong>來源:</strong>整理自 GitHub 倉庫 <a href="https://github.com/hooosberg/SOP.md" style="color:var(--link)">hooosberg/SOP.md</a>(v0.3.1)的 README/白皮書與規格(RFC 2119)。協定棧定位、兩層架構、5 符號半衰期表、三級 gate、CLI、三級漸進採用、相容矩陣與兩個 A/B 實驗數字均引自 README;實驗結論依作者揭示為<strong>受控結構性證據、非普適上界</strong>(含 +8.3% 讀量的沙箱 artifact)。規格 CC BY 4.0、參考 CLI/技能 Apache 2.0,作者 Yuanbo Hu(@Hooosberg),Zenodo DOI 10.5281/zenodo.24857582。本頁為中立技術整理。</div>
+      <strong>來源:</strong>整理自 GitHub 倉庫 <a href="https://github.com/hooosberg/SOP.md" style="color:var(--link)">hooosberg/SOP.md</a>(v0.3.1)的 README 與<strong>正式規格 <a href="https://github.com/hooosberg/SOP.md/blob/main/SPEC.md" style="color:var(--link)">SPEC.md</a>(RFC 2119)</strong>。協定棧定位、兩層架構、5 符號半衰期表、三級 gate、CLI、三級漸進採用、相容矩陣與兩個 A/B 數字引自 README;⑧ 的耦合模型、frontmatter 契約欄位、硬規範(禁密鑰/不可逆必經人核/x 不可擅自下)與四項靜態驗證引自 SPEC.md。實驗結論依作者揭示為<strong>受控結構性證據、非普適上界</strong>(含 +8.3% 沙箱 artifact)。白皮書 <a href="https://hooosberg.com/sop/" style="color:var(--link)">hooosberg.com/sop</a> 與 <a href="https://zenodo.org/records/24857582" style="color:var(--link)">Zenodo 記錄</a> 撰寫時本環境無法連線,未納入核對。規格 CC BY 4.0、參考 CLI/技能 Apache 2.0,作者 Yuanbo Hu(@Hooosberg),DOI 10.5281/zenodo.24857582。本頁為中立技術整理。</div>
   </section>
 
 
