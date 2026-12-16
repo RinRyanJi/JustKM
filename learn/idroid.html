@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>iDroid:在 Android 上原生跑未改版 iOS(不模擬 CPU) · JustKM</title>
+  <style>
+    :root {
+      --canvas: #ffffff; --page: #fafaf9; --surface: #f6f5f4;
+      --ink: #1a1a1a; --charcoal: #37352f; --slate: #5d5b54; --steel: #787671; --stone: #a4a097; --muted: #bbb8b1;
+      --hairline: #e5e3df; --hairline-soft: #ede9e4; --hairline-strong: #c8c4be;
+      --primary: #5645d4; --primary-deep: #3a2a99; --on-primary: #ffffff;
+      --navy: #0a1530; --navy-mid: #1a2a52;
+      --link: #0075de;
+      --orange: #dd5b00; --pink: #ff64c8; --purple: #7b3ff2; --teal: #2a9d99; --green: #1aae39; --error: #e03131;
+      --tint-peach: #ffe8d4; --tint-rose: #fde0ec; --tint-mint: #d9f3e1; --tint-lavender: #e6e0f5; --tint-sky: #dcecfa; --tint-yellow: #fef7d6; --tint-gray: #f0eeec;
+      --code-bg: #f6f5f4;
+      --font-scale: 1;
+    }
+    html { font-size: calc(16px * var(--font-scale)); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: "Inter", -apple-system, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      background: var(--page); color: var(--charcoal); line-height: 1.75; min-height: 100vh; padding: 40px 20px 80px; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 980px; margin: 0 auto; }
+    .font-adjuster { position: fixed; top: 16px; right: 16px; z-index: 999; background: var(--canvas); border: 1px solid var(--hairline);
+      border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 4px; box-shadow: 0 4px 14px rgba(16,16,16,0.08); }
+    .font-adjuster button { background: #fff; border: 1px solid var(--hairline); color: var(--charcoal); width: 32px; height: 32px;
+      border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+    .font-adjuster button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .font-adjuster .fa-label { font-size: 0.6875rem; color: var(--stone); margin: 0 4px; letter-spacing: 0.5px; }
+    .font-adjuster .fa-value { font-size: 0.6875rem; color: var(--primary); font-weight: 700; min-width: 36px; text-align: center; font-family: 'SF Mono', monospace; }
+    .back-home { display: inline-block; margin-bottom: 20px; color: var(--primary); text-decoration: none; font-size: 0.875rem;
+      padding: 6px 14px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+    .back-home:hover { border-color: var(--primary); }
+    .hero { background: var(--navy); border-radius: 18px; padding: 40px 36px; margin-bottom: 26px; position: relative; overflow: hidden; box-shadow: 0 12px 30px rgba(10,21,48,0.16); }
+    .hero::after { content: ''; position: absolute; top: 22px; right: 30px; width: 130px; height: 60px;
+      background-image: radial-gradient(circle, #5645d4 6px, transparent 7px), radial-gradient(circle, #2a9d99 6px, transparent 7px), radial-gradient(circle, #dd5b00 6px, transparent 7px), radial-gradient(circle, #f5d75e 6px, transparent 7px);
+      background-position: 0 0, 34px 18px, 68px 2px, 100px 22px; background-repeat: no-repeat; opacity: .9; }
+    .hero h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.6px; margin-bottom: 8px; color: #fff; line-height: 1.3; }
+    .hero .sub { color: #b9c2d6; font-size: 0.9375rem; margin-bottom: 16px; }
+    .badge { display: inline-block; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 20px;
+      padding: 4px 12px; font-size: 0.7rem; color: #e7ebf3; margin-right: 6px; margin-bottom: 6px; }
+    .badge.blue { color: #bcd8ff; border-color: rgba(120,180,255,.4); }
+    .badge.green { color: #b6f0c4; border-color: rgba(60,200,120,.4); }
+    .badge.orange { color: #ffcf9e; border-color: rgba(255,160,80,.4); }
+    .toc { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 14px; padding: 18px 22px; margin-bottom: 26px; box-shadow: 0 1px 3px rgba(16,16,16,0.04); }
+    .toc-title { font-size: 0.72rem; font-weight: 700; color: var(--stone); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 4px; }
+    .toc a { color: var(--slate); text-decoration: none; font-size: 0.8125rem; padding: 5px 10px; border-radius: 7px; transition: all 0.15s; }
+    .toc a:hover { color: var(--primary); background: var(--tint-lavender); }
+    section { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 16px; padding: 28px 32px; margin-bottom: 22px; scroll-margin-top: 20px; box-shadow: 0 1px 3px rgba(16,16,16,0.03); }
+    section h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; letter-spacing: -0.3px; color: var(--ink); }
+    section h2 .num { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 7px; color: #fff; font-size: 0.8125rem; font-weight: 800; background: var(--primary); border-radius: 8px; }
+    section h3 { font-size: 1.0625rem; font-weight: 700; color: var(--primary); margin-top: 24px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+    section h4 { font-size: 0.875rem; font-weight: 700; color: var(--slate); margin-top: 18px; margin-bottom: 6px; }
+    section p { margin-bottom: 10px; color: var(--charcoal); font-size: 0.9rem; }
+    section ul, section ol { padding-left: 22px; margin-bottom: 14px; color: var(--charcoal); font-size: 0.9rem; }
+    section li { margin-bottom: 6px; }
+    section strong { color: var(--ink); }
+    section code { font-family: 'SF Mono', Menlo, monospace; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 0.82rem; }
+    th { text-align: left; background: var(--surface); color: var(--ink); padding: 9px 12px; border: 1px solid var(--hairline); font-weight: 700; overflow-wrap: anywhere; }
+    td { padding: 9px 12px; border: 1px solid var(--hairline); color: var(--slate); vertical-align: top; overflow-wrap: anywhere; }
+    tr:hover td { background: #fbfbfa; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 12px 0 18px; }
+    .table-wrap table { margin: 0; }
+    pre { background: #0d1526; border: 1px solid #22304e; border-radius: 10px; padding: 16px 18px; overflow-x: auto; margin: 10px 0 14px; font-size: 0.76rem; line-height: 1.62; color: #d7deee; font-family: 'SF Mono', Menlo, monospace; }
+    pre .cm { color: #7f8db0; }
+    pre .kw { color: #ffcf9e; }
+    pre .st { color: #b6f0c4; }
+    p code, li code, td code { background: var(--code-bg); border: 1px solid var(--hairline); padding: 1px 5px; border-radius: 4px; font-size: 0.78rem; color: var(--orange); }
+    .fig { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 16px; margin: 16px 0; text-align: center; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .fig svg { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; }
+    .figcap { font-size: 0.72rem; color: var(--stone); margin-top: 8px; text-align: center; }
+    .fig .scroll-hint { display: none; font-size: 0.68rem; color: var(--primary); margin-bottom: 8px; font-weight: 700; }
+    .callout { border-left: 3px solid var(--primary); background: var(--tint-lavender); padding: 13px 16px; border-radius: 0 10px 10px 0; margin: 12px 0 16px; font-size: 0.86rem; color: var(--charcoal); }
+    .callout.tip { border-left-color: var(--green); background: var(--tint-mint); }
+    .callout.warn { border-left-color: var(--orange); background: var(--tint-yellow); }
+    .callout.info { border-left-color: var(--primary); background: var(--tint-lavender); }
+    .callout strong { color: var(--ink); }
+    .footer { text-align: center; color: var(--stone); font-size: 0.75rem; margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--hairline); }
+    .footer a { color: var(--primary); text-decoration: none; }
+    .related { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px 20px; margin: 12px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .related a { color: var(--primary); text-decoration: none; font-size: 0.875rem; padding: 11px 15px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--canvas); transition: all 0.15s; display: block; }
+    .related a:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(86,69,212,0.10); }
+    .related .rel-title { color: var(--ink); font-weight: 700; }
+    .related .rel-sub { color: var(--stone); font-size: 0.75rem; margin-top: 2px; }
+    @media (max-width: 640px) {
+      body { padding: 22px 12px 60px; }
+      .container { max-width: 100%; }
+      section { padding: 20px 15px; }
+      .hero { padding: 26px 18px; }
+      .hero h1 { font-size: 1.18rem; }
+      .hero .sub { font-size: 0.84rem; }
+      section h2 { font-size: 1.12rem; }
+      .related { grid-template-columns: 1fr; }
+      .toc-grid { grid-template-columns: 1fr 1fr; }
+      .hero::after { display: none; }
+      .font-adjuster { top: 8px; right: 8px; padding: 4px 6px; }
+      .font-adjuster button { width: 28px; height: 28px; font-size: 12px; }
+      table { font-size: 0.78rem; }
+      th, td { padding: 7px 9px; }
+      .fig { padding: 10px 8px; }
+      .fig svg { min-width: 560px; }
+      .fig .scroll-hint { display: block; }
+      .table-wrap table { min-width: 540px; }
+      .table-wrap::before { content: "\2190 \5DE6\53F3\6ED1\52D5\770B\5B8C\6574\8868\683C \2192"; display: block; font-size: 0.68rem; color: var(--primary); font-weight: 700; margin-bottom: 6px; }
+    }
+    @media (max-width: 380px) { .toc-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="font-adjuster" role="group" aria-label="字級調整">
+  <button id="fa-dec" title="字級變小 (-)" aria-label="字級變小">A−</button>
+  <span class="fa-label">字級</span>
+  <span class="fa-value" id="fa-value">100%</span>
+  <button id="fa-inc" title="字級變大 (+)" aria-label="字級變大">A+</button>
+  <button id="fa-reset" title="重設 (100%)" aria-label="重設字級" style="font-size:11px;">⟲</button>
+</div>
+
+<div class="container">
+
+  <a class="back-home" href="./index.html">← 回到 AI 學習總目錄</a>
+
+  <div class="hero">
+    <h1>📱 iDroid:在 Android 上原生跑未改版的 iOS</h1>
+    <p class="sub">在一個<strong>普通 App</strong> 裡,用手機自己的 arm64 CPU <strong>原生</strong>跑一套<strong>未經修改的 iOS</strong>——一路到主畫面和 App。<strong>不刷機、不 root、不模擬 CPU、也不用 hypervisor</strong>。關鍵是一支小程式 <code>ikernel</code> 頂替 Apple 的 <strong>XNU 核心</strong>:iOS 發出的每個系統呼叫都被 <code>seccomp</code> 攔下、交給 <code>ikernel</code> 回答。作者是 KernelSU 的作者 tiann。<strong>專案仍在早期開發(WIP)</strong>,與 Apple、Google 均無隸屬關係。</p>
+    <div><span class="badge blue">arm64 原生 · 不模擬 CPU · 不 root/刷機</span>
+      <span class="badge orange">ikernel 以 seccomp 頂替 XNU 核心</span>
+      <span class="badge green">早期開發(WIP)· 與 Apple/Google 無隸屬</span></div>
+  </div>
+
+  <nav class="toc">
+    <div class="toc-title">📑 目錄</div>
+    <div class="toc-grid">
+      <a href="#tldr">⓪ 一句話總結</a>
+      <a href="#idea">① 核心點子:只換核心</a>
+      <a href="#how">② 架構:ikernel 怎麼頂替 XNU</a>
+      <a href="#can">③ 做得到什麼</a>
+      <a href="#req">④ 硬需求與設定門檻</a>
+      <a href="#legal">⑤ 法律與邊界(務必讀)</a>
+      <a href="#notes">⑥ 重點 · 關聯 · 來源</a>
+    </div>
+  </nav>
+
+  <section id="tldr">
+    <h2><span class="num">⓪</span> 一句話總結</h2>
+    <p><strong>iDroid 不是模擬器。</strong>一般「在 A 上跑 B 系統」靠的是翻譯 CPU 指令(慢、耗電);iDroid 的洞見是:<strong>Android 手機和 iPhone 本來就都是 arm64</strong>,所以 iOS 的程式碼可以<strong>直接在你手機的 CPU 上原生執行</strong>,不需要指令翻譯。真正不一樣的只有「核心」——iDroid 用一支小程式 <code>ikernel</code> 去頂替 Apple 的 XNU 核心,把 iOS 以為自己在跟 XNU 講話的每個系統呼叫接住、代為回答。</p>
+    <div class="callout warn"><strong>先講清楚定位:</strong>這是<strong>早期開發中(Work in Progress)</strong>的研究型專案,README 明說「會有粗糙與缺功能」。它<strong>不含任何 Apple 軟體</strong>——iOS 韌體是在設定時由 App <strong>直接從 Apple 伺服器下載</strong>到你的裝置(約 11GB)。本頁是技術原理整理,不是教你規避授權;Apple 韌體的授權遵循責任在使用者自己。與 Apple、Google 均無隸屬或背書關係。</div>
+    <p class="figcap" style="text-align:left">註:本週中文 GitHub 趨勢短片介紹的六個專案之一(影片稱約 1.3 萬星)。這是其中技術上最硬核、也最受矚目的一個;內容以官方 README 與 <code>docs/architecture.md</code> 為準。</p>
+  </section>
+
+  <section id="idea">
+    <h2><span class="num">①</span> 核心點子:只換核心</h2>
+    <p>一台 iPhone 可以拆成兩塊:<strong>arm64 的 CPU/GPU 硬體</strong>,和<strong>Apple 的 XNU 核心 + iOS 使用者空間</strong>。Android 旗艦機的硬體那塊剛好是同一種 arm64。於是:</p>
+    <ul>
+      <li><strong>CPU 不用動</strong>:iOS 的 arm64 指令直接餵給你手機的 CPU 跑,<strong>沒有指令翻譯、沒有 hypervisor</strong>。</li>
+      <li><strong>只需要替換「核心」這一層</strong>:iOS 以為底下是 XNU,iDroid 就讓 <code>ikernel</code> 來扮 XNU。</li>
+      <li><strong>裝在一個普通 App 裡</strong>:不刷機、不 root,你的 Android 系統與資料不受影響;切走時 iOS 在背景續跑,強制停止或解除安裝就乾淨關掉。</li>
+    </ul>
+    <div class="callout tip"><strong>類比:</strong>這比較像 WSL / Wine 那種「<strong>系統呼叫轉譯</strong>」的思路(換掉核心介面、保留原生 CPU 執行),而不是 QEMU 那種「整顆 CPU 模擬」。差別就是原生速度 vs 翻譯速度。</div>
+  </section>
+
+  <section id="how">
+    <h2><span class="num">②</span> 架構:ikernel 怎麼頂替 XNU</h2>
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看完整圖 →</div>
+      <svg viewBox="0 0 720 300" role="img" aria-label="iDroid 架構:在一個普通 Android App 的沙盒裡,每個 iOS 行程都是一個真正的 Linux 行程,直接在 arm64 CPU 上原生執行。iOS 行程發出的系統呼叫(BSD 呼叫、Mach IPC、IOKit 等)被 seccomp 攔截,轉交給 ikernel;ikernel 扮演 Apple 的 XNU 核心回答這些呼叫,各 iOS 行程透過共享記憶體共用核心狀態。底下是真正的 Linux 核心與 arm64 硬體。圖形方面,iOS 的 Metal 經 reims-vgpu 與 metal2vulkan 轉成 Vulkan 跑在手機 GPU 上,最高到螢幕更新率 120fps;顯示、觸控、音量鍵、喇叭、動作感測器是以真實裝置的形式直接揭露給 iOS,而非模擬。">
+        <defs><marker id="id1" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#8a93ad"/></marker></defs>
+        <g font-family="sans-serif">
+          <rect x="14" y="14" width="692" height="104" rx="12" fill="#dcecfa" stroke="#0075de" stroke-width="1.5"/>
+          <text x="30" y="34" font-size="9.4" font-weight="800" fill="#005bb0">普通 Android App 沙盒內 — 未改版的 iOS 使用者空間</text>
+          <rect x="34" y="46" width="120" height="30" rx="6" fill="#fff" stroke="#0075de" stroke-width="1"/><text x="94" y="65" text-anchor="middle" font-size="7.6" fill="#005bb0">iOS 行程(SpringBoard)</text>
+          <rect x="166" y="46" width="110" height="30" rx="6" fill="#fff" stroke="#0075de" stroke-width="1"/><text x="221" y="65" text-anchor="middle" font-size="7.6" fill="#005bb0">iOS App(.ipa)</text>
+          <rect x="288" y="46" width="120" height="30" rx="6" fill="#fff" stroke="#0075de" stroke-width="1"/><text x="348" y="65" text-anchor="middle" font-size="7.6" fill="#005bb0">各自是真正的 Linux 行程</text>
+          <text x="30" y="94" font-size="7.4" fill="#37352f">每個 iOS 行程 = 一個 Linux 行程,直接在 arm64 CPU 原生執行,透過共享記憶體共用核心狀態</text>
+          <text x="30" y="108" font-size="7.4" fill="#37352f">對 iOS 來說,它以為自己正在跟 Apple 的 XNU 核心對話 ↓</text>
+          <rect x="430" y="46" width="256" height="30" rx="6" fill="#d9f3e1" stroke="#1aae39" stroke-width="1.1"/><text x="558" y="60" text-anchor="middle" font-size="7.2" fill="#137a29">Metal → (reims-vgpu / metal2vulkan)</text><text x="558" y="71" text-anchor="middle" font-size="6.8" fill="#137a29">→ Vulkan,跑在手機 GPU,最高 120fps</text>
+          <rect x="150" y="150" width="420" height="58" rx="11" fill="#fef7d6" stroke="#dd5b00" stroke-width="2"/>
+          <text x="360" y="174" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b34700">ikernel —— 頂替 Apple XNU 核心</text>
+          <text x="360" y="192" text-anchor="middle" font-size="7.6" fill="#37352f">iOS 的每個 syscall 被 seccomp 攔截 → 交給 ikernel 回答(BSD 呼叫 · Mach IPC · IOKit …)</text>
+          <line x1="360" y1="118" x2="360" y2="148" stroke="#dd5b00" stroke-width="2" marker-end="url(#id1)"/>
+          <text x="376" y="138" font-size="7.6" fill="#b34700">seccomp 攔截系統呼叫</text>
+          <rect x="14" y="234" width="692" height="52" rx="11" fill="#f0eeec" stroke="#787671" stroke-width="1.4"/>
+          <text x="30" y="255" font-size="9" font-weight="800" fill="#37352f">真正的 Linux 核心 + 你手機的 arm64 硬體(CPU / GPU / 感測器)</text>
+          <text x="30" y="272" font-size="7.4" fill="#5d5b54">顯示、觸控、音量鍵、喇叭、加速度/陀螺儀/磁力計:以「真實裝置」直接揭露給 iOS,而非模擬</text>
+          <line x1="360" y1="208" x2="360" y2="232" stroke="#8a93ad" stroke-width="1.6" marker-end="url(#id1)"/>
+        </g>
+      </svg>
+      <div class="figcap">▲ 四個要點:(1) iOS 行程是<strong>真的 Linux 行程</strong>、原生跑 arm64;(2) syscall 用 <strong>seccomp 攔截</strong>交給 <code>ikernel</code> 當 XNU 回答;(3) Metal 經 <strong>reims-vgpu / metal2vulkan 轉 Vulkan</strong> 上 GPU;(4) 硬體是<strong>「描述」給 iOS、不是模擬</strong>。</div>
+    </div>
+  </section>
+
+  <section id="can">
+    <h2><span class="num">③</span> 做得到什麼</h2>
+    <ul>
+      <li><strong>開機到主畫面</strong>:首次設定後,之後每次開機<strong>不到一分鐘</strong>直達桌面(沒有鎖定畫面)。</li>
+      <li><strong>原生速度 + 硬體加速繪圖</strong>:Metal 經 Vulkan 上 GPU,最高到螢幕更新率 <strong>120fps</strong>(不支援的 GPU 只能選 CPU 繪圖,很慢)。</li>
+      <li><strong>全螢幕觸控/手勢/按鍵/聲音</strong>:支援 iOS 邊緣手勢(回主畫面、控制中心)、Android 音量鍵,聲音走喇叭;畫面繞開鏡頭挖孔全屏顯示。</li>
+      <li><strong>上網</strong>:iOS App 共用 Android 的對外網路;內部監聽服務限制在 loopback。</li>
+      <li><strong>安裝 <code>.ipa</code></strong>:分享 <code>.ipa</code> 給 iDroid 即可裝到桌面——但<strong>只限未加密的 build</strong>(App Store 下載的是加密的,跑不起來);不提供 TrollStore 權限。</li>
+      <li><strong>實驗性:瀏覽 Android 資料夾</strong>、以及用 Docker 在 arm64 Linux / Apple Silicon 上跑(開 <code>127.0.0.1:8080</code> 的網頁檢視器)。</li>
+    </ul>
+  </section>
+
+  <section id="req">
+    <h2><span class="num">④</span> 硬需求與設定門檻</h2>
+    <p>門檻不低,這也是它目前的主要限制:</p>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>項目</th><th>需求</th></tr></thead>
+      <tbody>
+        <tr><td>處理器</td><td>arm64,需 LSE atomics</td></tr>
+        <tr><td>核心</td><td>Linux 4.19+(無指標驗證);有 PAC 則需 5.13+ 或回補 PAC key control(如 Android 5.10 GKI)</td></tr>
+        <tr><td>記憶體</td><td><strong>iOS 需 6GB RAM(建議 8GB)</strong>;4GB 為實驗性</td></tr>
+        <tr><td>儲存空間</td><td>50GB 可用(用本地 IPSW 檔可少一些)</td></tr>
+        <tr><td>GPU</td><td>Android 11+ 且為受支援 GPU;否則只能慢速 CPU 繪圖</td></tr>
+        <tr><td>韌體</td><td>iPhone 14 的 <strong>iOS 27.2.1</strong>,設定時從 Apple 伺服器下載(約 11GB,可續傳)</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>設定流程:裝 APK → 首次設定精靈(檢查裝置 → 解除 Android 的子行程/phantom process 限制並允許背景 → 下載韌體 → 解包準備約兩分鐘)→ 首次開機在 Apple logo 等幾分鐘,之後就快了。</p>
+  </section>
+
+  <section id="legal">
+    <h2><span class="num">⑤</span> 法律與邊界(務必讀)</h2>
+    <ul>
+      <li><strong>韌體授權責任在你</strong>:iDroid 本身不含 Apple 軟體;下載下來的 iOS 韌體是 Apple 的軟體、受 Apple 授權約束,README 明說「<strong>是否符合該授權由你自己負責</strong>」。</li>
+      <li><strong>無隸屬關係</strong>:iDroid 是獨立專案,<strong>與 Apple、Google 均無隸屬或背書</strong>。</li>
+      <li><strong>早期開發</strong>:WIP,預期有粗糙處與缺功能;裝置/GPU 相容性見 <code>KNOWN-ISSUES.md</code>。</li>
+      <li><strong>功能限制</strong>:App Store 的加密 App 跑不起來(只能裝未加密 build);非受支援 GPU 體驗很差;門檻(6GB+ RAM、50GB、特定核心)把多數中低階機排除在外。</li>
+      <li><strong>作者背景</strong>:tiann 是知名的 <strong>KernelSU</strong> 作者,長期做 Android 核心層,這也解釋了為何能走「seccomp 攔 syscall + ikernel 扮核心」這條路。</li>
+    </ul>
+  </section>
+
+  <section id="notes">
+    <h2><span class="num">⑥</span> 重點 · 關聯 · 來源</h2>
+    <ul>
+      <li><strong>一句話</strong>:利用 Android 與 iPhone 同為 arm64,只替換核心層(<code>ikernel</code> 扮 XNU、seccomp 攔 syscall),讓未改版 iOS 原生跑在普通 Android App 裡,不模擬 CPU、不 root/刷機。</li>
+      <li><strong>最大亮點</strong>:原生速度 + Metal→Vulkan 硬體加速;「硬體用描述、不用模擬」。</li>
+      <li><strong>要留意</strong>:WIP;門檻高;只跑未加密 App;Apple 韌體授權責任在使用者。</li>
+    </ul>
+    <div class="related">
+      <a href="./sandboxie.html"><span class="rel-title">Sandboxie</span><span class="rel-sub">同主題:沙盒/系統呼叫攔截隔離執行(Windows 端)</span></a>
+      <a href="./reverse-engineering.html"><span class="rel-title">逆向工程入門</span><span class="rel-sub">理解 syscall 攔截、核心介面與二進位相容的背景知識</span></a>
+      <a href="./nvdriver.html"><span class="rel-title">nvdriver</span><span class="rel-sub">同屬「替換底層驅動/核心介面」的硬核系統專案</span></a>
+      <a href="./crossdesk.html"><span class="rel-title">CrossDesk</span><span class="rel-sub">另一個跨平台系統級專案,也走瀏覽器網頁檢視器</span></a>
+    </div>
+    <p class="figcap" style="text-align:left">來源:<code>github.com/tiann/iDroid</code> README + <code>docs/architecture.md</code>(ikernel/seccomp/Mach IPC/IOKit、Metal→Vulkan via reims-vgpu、硬需求表、iOS 27.2.1 for iPhone 14、「與 Apple/Google 無隸屬」「授權遵循責任在使用者」聲明)。本頁為技術原理整理,不提供任何規避 Apple 授權或保護機制的指引。</p>
+  </section>
+
+
+  <div class="footer">
+    <p>JustKM · AI 學習總目錄 · <a href="./index.html">← 回到 learn</a></p>
+  </div>
+
+</div>
+
+<script>
+  (function() {
+    const KEY = 'justkm-font-scale';
+    const STEP = 0.1, MIN = 0.7, MAX = 1.6, DEFAULT = 1.0;
+    const root = document.documentElement;
+    const valEl = document.getElementById('fa-value');
+    function apply(scale) {
+      scale = Math.max(MIN, Math.min(MAX, scale));
+      scale = Math.round(scale * 100) / 100;
+      root.style.setProperty('--font-scale', scale);
+      valEl.textContent = Math.round(scale * 100) + '%';
+      try { localStorage.setItem(KEY, scale); } catch(e) {}
+    }
+    let saved = DEFAULT;
+    try { const v = localStorage.getItem(KEY); if (v) saved = parseFloat(v) || DEFAULT; } catch(e) {}
+    apply(saved);
+    document.getElementById('fa-dec').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); });
+    document.getElementById('fa-inc').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); });
+    document.getElementById('fa-reset').addEventListener('click', () => apply(DEFAULT));
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === '+' || e.key === '=')) { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '-') { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '0') { e.preventDefault(); apply(DEFAULT); }
+    });
+  })();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>FreeHand:微軟開源、把決定權全交給模型的極簡代理框架 · JustKM</title>
+  <style>
+    :root {
+      --canvas: #ffffff; --page: #fafaf9; --surface: #f6f5f4;
+      --ink: #1a1a1a; --charcoal: #37352f; --slate: #5d5b54; --steel: #787671; --stone: #a4a097; --muted: #bbb8b1;
+      --hairline: #e5e3df; --hairline-soft: #ede9e4; --hairline-strong: #c8c4be;
+      --primary: #5645d4; --primary-deep: #3a2a99; --on-primary: #ffffff;
+      --navy: #0a1530; --navy-mid: #1a2a52;
+      --link: #0075de;
+      --orange: #dd5b00; --pink: #ff64c8; --purple: #7b3ff2; --teal: #2a9d99; --green: #1aae39; --error: #e03131;
+      --tint-peach: #ffe8d4; --tint-rose: #fde0ec; --tint-mint: #d9f3e1; --tint-lavender: #e6e0f5; --tint-sky: #dcecfa; --tint-yellow: #fef7d6; --tint-gray: #f0eeec;
+      --code-bg: #f6f5f4;
+      --font-scale: 1;
+    }
+    html { font-size: calc(16px * var(--font-scale)); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: "Inter", -apple-system, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      background: var(--page); color: var(--charcoal); line-height: 1.75; min-height: 100vh; padding: 40px 20px 80px; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 980px; margin: 0 auto; }
+    .font-adjuster { position: fixed; top: 16px; right: 16px; z-index: 999; background: var(--canvas); border: 1px solid var(--hairline);
+      border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 4px; box-shadow: 0 4px 14px rgba(16,16,16,0.08); }
+    .font-adjuster button { background: #fff; border: 1px solid var(--hairline); color: var(--charcoal); width: 32px; height: 32px;
+      border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+    .font-adjuster button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .font-adjuster .fa-label { font-size: 0.6875rem; color: var(--stone); margin: 0 4px; letter-spacing: 0.5px; }
+    .font-adjuster .fa-value { font-size: 0.6875rem; color: var(--primary); font-weight: 700; min-width: 36px; text-align: center; font-family: 'SF Mono', monospace; }
+    .back-home { display: inline-block; margin-bottom: 20px; color: var(--primary); text-decoration: none; font-size: 0.875rem;
+      padding: 6px 14px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+    .back-home:hover { border-color: var(--primary); }
+    .hero { background: var(--navy); border-radius: 18px; padding: 40px 36px; margin-bottom: 26px; position: relative; overflow: hidden; box-shadow: 0 12px 30px rgba(10,21,48,0.16); }
+    .hero::after { content: ''; position: absolute; top: 22px; right: 30px; width: 130px; height: 60px;
+      background-image: radial-gradient(circle, #5645d4 6px, transparent 7px), radial-gradient(circle, #0075de 6px, transparent 7px), radial-gradient(circle, #2a9d99 6px, transparent 7px), radial-gradient(circle, #f5d75e 6px, transparent 7px);
+      background-position: 0 0, 34px 18px, 68px 2px, 100px 22px; background-repeat: no-repeat; opacity: .9; }
+    .hero h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.6px; margin-bottom: 8px; color: #fff; line-height: 1.3; }
+    .hero .sub { color: #b9c2d6; font-size: 0.9375rem; margin-bottom: 16px; }
+    .badge { display: inline-block; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 20px;
+      padding: 4px 12px; font-size: 0.7rem; color: #e7ebf3; margin-right: 6px; margin-bottom: 6px; }
+    .badge.blue { color: #bcd8ff; border-color: rgba(120,180,255,.4); }
+    .badge.green { color: #b6f0c4; border-color: rgba(60,200,120,.4); }
+    .badge.orange { color: #ffcf9e; border-color: rgba(255,160,80,.4); }
+    .toc { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 14px; padding: 18px 22px; margin-bottom: 26px; box-shadow: 0 1px 3px rgba(16,16,16,0.04); }
+    .toc-title { font-size: 0.72rem; font-weight: 700; color: var(--stone); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 4px; }
+    .toc a { color: var(--slate); text-decoration: none; font-size: 0.8125rem; padding: 5px 10px; border-radius: 7px; transition: all 0.15s; }
+    .toc a:hover { color: var(--primary); background: var(--tint-lavender); }
+    section { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 16px; padding: 28px 32px; margin-bottom: 22px; scroll-margin-top: 20px; box-shadow: 0 1px 3px rgba(16,16,16,0.03); }
+    section h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; letter-spacing: -0.3px; color: var(--ink); }
+    section h2 .num { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 7px; color: #fff; font-size: 0.8125rem; font-weight: 800; background: var(--primary); border-radius: 8px; }
+    section h3 { font-size: 1.0625rem; font-weight: 700; color: var(--primary); margin-top: 24px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+    section h4 { font-size: 0.875rem; font-weight: 700; color: var(--slate); margin-top: 18px; margin-bottom: 6px; }
+    section p { margin-bottom: 10px; color: var(--charcoal); font-size: 0.9rem; }
+    section ul, section ol { padding-left: 22px; margin-bottom: 14px; color: var(--charcoal); font-size: 0.9rem; }
+    section li { margin-bottom: 6px; }
+    section strong { color: var(--ink); }
+    section code { font-family: 'SF Mono', Menlo, monospace; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 0.82rem; }
+    th { text-align: left; background: var(--surface); color: var(--ink); padding: 9px 12px; border: 1px solid var(--hairline); font-weight: 700; overflow-wrap: anywhere; }
+    td { padding: 9px 12px; border: 1px solid var(--hairline); color: var(--slate); vertical-align: top; overflow-wrap: anywhere; }
+    tr:hover td { background: #fbfbfa; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 12px 0 18px; }
+    .table-wrap table { margin: 0; }
+    pre { background: #0d1526; border: 1px solid #22304e; border-radius: 10px; padding: 16px 18px; overflow-x: auto; margin: 10px 0 14px; font-size: 0.76rem; line-height: 1.62; color: #d7deee; font-family: 'SF Mono', Menlo, monospace; }
+    pre .cm { color: #7f8db0; }
+    pre .kw { color: #ffcf9e; }
+    pre .st { color: #b6f0c4; }
+    p code, li code, td code { background: var(--code-bg); border: 1px solid var(--hairline); padding: 1px 5px; border-radius: 4px; font-size: 0.78rem; color: var(--orange); }
+    .fig { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 16px; margin: 16px 0; text-align: center; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .fig svg { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; }
+    .figcap { font-size: 0.72rem; color: var(--stone); margin-top: 8px; text-align: center; }
+    .fig .scroll-hint { display: none; font-size: 0.68rem; color: var(--primary); margin-bottom: 8px; font-weight: 700; }
+    .callout { border-left: 3px solid var(--primary); background: var(--tint-lavender); padding: 13px 16px; border-radius: 0 10px 10px 0; margin: 12px 0 16px; font-size: 0.86rem; color: var(--charcoal); }
+    .callout.tip { border-left-color: var(--green); background: var(--tint-mint); }
+    .callout.warn { border-left-color: var(--orange); background: var(--tint-yellow); }
+    .callout.info { border-left-color: var(--primary); background: var(--tint-lavender); }
+    .callout strong { color: var(--ink); }
+    .footer { text-align: center; color: var(--stone); font-size: 0.75rem; margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--hairline); }
+    .footer a { color: var(--primary); text-decoration: none; }
+    .related { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px 20px; margin: 12px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .related a { color: var(--primary); text-decoration: none; font-size: 0.875rem; padding: 11px 15px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--canvas); transition: all 0.15s; display: block; }
+    .related a:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(86,69,212,0.10); }
+    .related .rel-title { color: var(--ink); font-weight: 700; }
+    .related .rel-sub { color: var(--stone); font-size: 0.75rem; margin-top: 2px; }
+    @media (max-width: 640px) {
+      body { padding: 22px 12px 60px; }
+      .container { max-width: 100%; }
+      section { padding: 20px 15px; }
+      .hero { padding: 26px 18px; }
+      .hero h1 { font-size: 1.18rem; }
+      .hero .sub { font-size: 0.84rem; }
+      section h2 { font-size: 1.12rem; }
+      .related { grid-template-columns: 1fr; }
+      .toc-grid { grid-template-columns: 1fr 1fr; }
+      .hero::after { display: none; }
+      .font-adjuster { top: 8px; right: 8px; padding: 4px 6px; }
+      .font-adjuster button { width: 28px; height: 28px; font-size: 12px; }
+      table { font-size: 0.78rem; }
+      th, td { padding: 7px 9px; }
+      .fig { padding: 10px 8px; }
+      .fig svg { min-width: 560px; }
+      .fig .scroll-hint { display: block; }
+      .table-wrap table { min-width: 540px; }
+      .table-wrap::before { content: "\2190 \5DE6\53F3\6ED1\52D5\770B\5B8C\6574\8868\683C \2192"; display: block; font-size: 0.68rem; color: var(--primary); font-weight: 700; margin-bottom: 6px; }
+    }
+    @media (max-width: 380px) { .toc-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="font-adjuster" role="group" aria-label="字級調整">
+  <button id="fa-dec" title="字級變小 (-)" aria-label="字級變小">A−</button>
+  <span class="fa-label">字級</span>
+  <span class="fa-value" id="fa-value">100%</span>
+  <button id="fa-inc" title="字級變大 (+)" aria-label="字級變大">A+</button>
+  <button id="fa-reset" title="重設 (100%)" aria-label="重設字級" style="font-size:11px;">⟲</button>
+</div>
+
+<div class="container">
+
+  <a class="back-home" href="./index.html">← 回到 AI 學習總目錄</a>
+
+  <div class="hero">
+    <h1>✋ FreeHand:把決定權全交給模型的極簡代理框架</h1>
+    <p class="sub">微軟開源的 coding agent 框架,反其道而行:不給長篇系統規則、不給幾十個預設工具、不自動壓縮上下文。它只給前沿模型三樣東西——<strong>一段約 200 詞的執行期描述</strong>、<strong>一個 <code>bash</code> 工具</strong>、以及<strong>自己管理上下文的權力</strong>,其餘全讓模型自己決定。論點來自「苦澀的教訓(Bitter Lesson)」:內建的知識對弱模型是拐杖,對前沿模型是牢籠。官方論文稱在 5 個基準 × 3 個模型家族上,<strong>分數最高、花費最低、平均最快</strong>。授權 MIT,屬 AgentOpt 系列。</p>
+    <div><span class="badge blue">微軟開源 · MIT · AgentOpt 系列 · 有 arXiv 論文</span>
+      <span class="badge green">~200 詞提示 + 1 個 bash 工具 + 模型自管上下文</span>
+      <span class="badge orange">Alpha · 無沙盒 · 配前沿模型才划算</span></div>
+  </div>
+
+  <nav class="toc">
+    <div class="toc-title">📑 目錄</div>
+    <div class="toc-grid">
+      <a href="#tldr">⓪ 一句話總結</a>
+      <a href="#bitter">① 苦澀的教訓:拐杖還是牢籠</a>
+      <a href="#three">② 只給三樣:shell、記憶、儀表</a>
+      <a href="#compare">③ 對照傳統 harness</a>
+      <a href="#results">④ 基準結果與適用前提</a>
+      <a href="#use">⑤ 怎麼用 · 介面</a>
+      <a href="#scope">⑥ 誠實邊界(含無沙盒)</a>
+      <a href="#notes">⑦ 重點 · 關聯 · 來源</a>
+    </div>
+  </nav>
+
+  <section id="tldr">
+    <h2><span class="num">⓪</span> 一句話總結</h2>
+    <p><strong>FreeHand 的賭注是:前沿模型夠強的時候,框架幫它做的決定越多,反而越礙事。</strong>主流的 coding agent(Codex、Claude Code、Gemini CLI…)會替模型先決定好一堆事:長系統提示規定「該怎麼做」、幾十個預設工具框死「能怎麼做」、固定門檻的自動壓縮決定「記得什麼」——全在模型看到任務之前。FreeHand 把這些拿掉,只給模型<strong>一段約 200 詞的描述 + 一個 <code>bash</code> 工具 + 自管上下文</strong>,剩下的「怎麼做、用什麼工具、跑多久、記住什麼」全交給模型。</p>
+    <div class="callout info"><strong>它在這份筆記裡的位置:</strong>屬於站內「<strong>AI 工作流 &amp; Agent 架構</strong>」這條線——和 <a href="./ai-coding-agent-power-techniques.html" style="color:var(--link)">AI coding agent 技巧</a>、<a href="./sop-md.html" style="color:var(--link)">SOP.md</a> 恰好是光譜的兩端:SOP.md 主張「用結構化契約約束代理」,FreeHand 主張「結構越少越好、信任模型」。兩種哲學對照著讀最有意思。影片的描述(微軟、~200 詞提示、單一命令列工具、不讓過度設計限制強模型)<strong>與 README 相符</strong>。</div>
+    <p class="figcap" style="text-align:left">註:本週中文 GitHub 趨勢短片介紹的六個專案之一(影片稱約 1.2 萬星)。這是微軟研究的 <code>microsoft/FreeHand</code>,有 arXiv 論文(2612.02442),屬其 AgentOpt 系列。</p>
+  </section>
+
+  <section id="bitter">
+    <h2><span class="num">①</span> 苦澀的教訓:拐杖還是牢籠</h2>
+    <p>「<strong>苦澀的教訓(The Bitter Lesson)</strong>」說:把人類知識硬編進 AI 系統,短期有用,長期會被更通用的方法超越。FreeHand 把這套用到 agent harness 上——</p>
+    <ul>
+      <li>主流 harness 內建很多:提示詞規定解題方式、工具套件與逾時框死行動方式、門檻式壓縮決定記憶。</li>
+      <li>對<strong>弱模型</strong>,這些預設是<strong>拐杖</strong>——撐著它別跌倒。</li>
+      <li>對<strong>前沿模型</strong>,這些預設變成<strong>牢籠</strong>——在它看到任務前就先替它把路封死。</li>
+    </ul>
+    <div class="callout tip"><strong>一句箴言(README 原話):</strong>「給模型一個 shell、它自己的記憶、和一個儀表(meter),其餘讓它自己決定。」——這就是整個框架的全部設計哲學。</div>
+  </section>
+
+  <section id="three">
+    <h2><span class="num">②</span> 只給三樣:shell、記憶、儀表</h2>
+    <ul>
+      <li><strong>一個 <code>bash</code> 工具</strong>:不給幾十個預設工具;模型需要什麼能力,自己用 shell 現場組出來(逾時也由模型自己為每個指令設定,還能把工作丟到背景)。</li>
+      <li><strong>自己的記憶</strong>:不做固定門檻的自動壓縮(預設關閉);模型在執行期自己修剪歷史。真的塞不下模型視窗時,才有一個最後手段的 fallback 摘要,免得小模型卡死。(壓縮實作改寫自 <code>badlogic/pi-mono</code>。)</li>
+      <li><strong>一個儀表</strong>:每一輪結束,模型都看得到自己的 meter——上下文大小、token 數(含快取比例)、花費、已耗時間——讓它自己權衡要不要繼續、要不要精簡。</li>
+    </ul>
+    <p>任務開始前,模型只看到<strong>約 0.35K token、一個工具</strong>。模型面對的這一側刻意維持極小;人面對的那一側則很完整(桌面 app、<code>freehand web</code> 瀏覽器介面、終端機,含串流 Markdown、中斷、session 續跑、逐輪復原、切模型、成本顯示、HTML 匯出)。</p>
+  </section>
+
+  <section id="compare">
+    <h2><span class="num">③</span> 對照傳統 harness</h2>
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看完整圖 →</div>
+      <svg viewBox="0 0 720 240" role="img" aria-label="四個決定面向對照。策略(怎麼解題):傳統 harness 用長系統提示裡的規則、工作流與提醒;FreeHand 用純描述式的執行期提示,沒有規則。執行(用什麼工具):傳統用數十個預先設計的工具;FreeHand 只給一個 bash 工具,模型自己建需要的能力。時間(指令跑多久):傳統用固定逾時與輪詢間隔;FreeHand 讓模型為每個指令自訂逾時、可背景執行。記憶(什麼留在上下文):傳統在固定門檻自動壓縮;FreeHand 讓模型自己在執行期管理上下文。">
+        <g font-family="sans-serif">
+          <rect x="14" y="14" width="692" height="30" rx="6" fill="#0a1530"/>
+          <text x="130" y="34" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">決定面向</text>
+          <text x="400" y="34" text-anchor="middle" font-size="9" font-weight="800" fill="#ffcf9e">傳統 harness</text>
+          <text x="612" y="34" text-anchor="middle" font-size="9" font-weight="800" fill="#b6f0c4">FreeHand</text>
+          <line x1="246" y1="14" x2="246" y2="232" stroke="#c8c4be" stroke-width="1"/>
+          <line x1="520" y1="14" x2="520" y2="232" stroke="#c8c4be" stroke-width="1"/>
+          <rect x="14" y="48" width="692" height="44" fill="#f6f5f4"/>
+          <text x="130" y="66" text-anchor="middle" font-size="8.4" font-weight="700" fill="#37352f">策略(怎麼解題)</text>
+          <text x="130" y="80" text-anchor="middle" font-size="7" fill="#787671">how to approach</text>
+          <text x="383" y="74" text-anchor="middle" font-size="7.4" fill="#5d5b54">長系統提示裡的規則 / 工作流 / 提醒</text>
+          <text x="613" y="74" text-anchor="middle" font-size="7.4" fill="#137a29">純描述式執行期提示,沒有規則</text>
+          <rect x="14" y="92" width="692" height="44" fill="#fff"/>
+          <text x="130" y="110" text-anchor="middle" font-size="8.4" font-weight="700" fill="#37352f">執行(用什麼工具)</text>
+          <text x="130" y="124" text-anchor="middle" font-size="7" fill="#787671">what tools</text>
+          <text x="383" y="118" text-anchor="middle" font-size="7.4" fill="#5d5b54">數十個預先設計好的工具</text>
+          <text x="613" y="118" text-anchor="middle" font-size="7.4" fill="#137a29">一個 bash,模型自己組能力</text>
+          <rect x="14" y="136" width="692" height="44" fill="#f6f5f4"/>
+          <text x="130" y="154" text-anchor="middle" font-size="8.4" font-weight="700" fill="#37352f">時間(指令跑多久)</text>
+          <text x="130" y="168" text-anchor="middle" font-size="7" fill="#787671">how long</text>
+          <text x="383" y="162" text-anchor="middle" font-size="7.4" fill="#5d5b54">固定逾時與輪詢間隔</text>
+          <text x="613" y="162" text-anchor="middle" font-size="7.4" fill="#137a29">模型自訂每個指令逾時,可背景</text>
+          <rect x="14" y="180" width="692" height="44" fill="#fff"/>
+          <text x="130" y="198" text-anchor="middle" font-size="8.4" font-weight="700" fill="#37352f">記憶(留什麼)</text>
+          <text x="130" y="212" text-anchor="middle" font-size="7" fill="#787671">what stays</text>
+          <text x="383" y="206" text-anchor="middle" font-size="7.4" fill="#5d5b54">固定門檻自動壓縮</text>
+          <text x="613" y="206" text-anchor="middle" font-size="7.4" fill="#137a29">模型在執行期自己管理上下文</text>
+          <rect x="14" y="14" width="692" height="210" rx="6" fill="none" stroke="#c8c4be" stroke-width="1.2"/>
+        </g>
+      </svg>
+      <div class="figcap">▲ 同一件事的四個決定,傳統 harness 幫模型「先決定好」,FreeHand 一律「交還給模型」。</div>
+    </div>
+  </section>
+
+  <section id="results">
+    <h2><span class="num">④</span> 基準結果與適用前提</h2>
+    <p>論文稱:在 <strong>11 組設定</strong>(5 個基準 × GPT-6-astra、Claude Opus 5.5、Gemini 4 Carbon)中,FreeHand <strong>每一組都是分數最高、花費最低</strong>,平均每任務耗時也最短。對上各家第一方 harness,平均<strong>高 5.1 分、花費低 45%</strong>;也贏過 OpenCode、Pi、DeepSeek Harness 與純 bash 的 mini-swe-agent;同機同端點的對照重跑,其他 harness 都多花 17–62% 時間。</p>
+    <div class="callout warn"><strong>關鍵前提(別忽略):</strong>README 明說「<strong>要配前沿模型用</strong>」——因為 FreeHand 把決定交給模型,只有當模型決定得好才划算。<strong>對較弱的模型,傳統 harness 反而表現更好</strong>(拐杖還是有用)。所以這不是「對所有模型都更好」,而是「對夠強的模型,少即是多」。而且數字出自官方論文,尚待第三方複驗。</div>
+  </section>
+
+  <section id="use">
+    <h2><span class="num">⑤</span> 怎麼用 · 介面</h2>
+    <pre>curl -LsSf https://raw.githubusercontent.com/microsoft/FreeHand/main/install.sh | sh
+<span class="cm"># 或:pip install freehand-ai(Python 3.10+)</span>
+
+freehand login            <span class="cm"># 用 ChatGPT(Plus/Pro)或 API key:freehand login openai|anthropic</span>
+cd your/project
+freehand                  <span class="cm"># 在此目錄開互動 session</span>
+freehand -c               <span class="cm"># 續上一個 session</span>
+freehand -p "fix the failing test"   <span class="cm"># headless:活動走 stderr、最終摘要走 stdout</span>
+freehand web              <span class="cm"># 同樣的 session,改在瀏覽器視窗</span></pre>
+    <ul>
+      <li><strong>介面</strong>:終端機 / 瀏覽器(<code>freehand web</code>)/ 桌面 app(beta,未簽章預覽版),三者共用 session 與設定,一個開的 session 可在另一處接續。</li>
+      <li><strong>平台</strong>:macOS 與 Linux(WSL2 下的 Linux 也行);原生 Windows「即將推出」。</li>
+      <li><strong>ACP</strong>:<code>freehand acp</code> 用 ACP v1 把同一個 agent 暴露給編輯器等本地客戶端。</li>
+    </ul>
+  </section>
+
+  <section id="scope">
+    <h2><span class="num">⑥</span> 誠實邊界(含無沙盒)</h2>
+    <ul>
+      <li><strong>⚠️ 無沙盒(Alpha)</strong>:README 紅字警告「<strong>FreeHand 沒有沙盒:模型的指令用你的權限執行,而且不會先問你</strong>」。不信任的碼請在容器或 VM 裡跑。這是用它之前最該知道的一件事。</li>
+      <li><strong>配前沿模型才划算</strong>:弱模型用傳統 harness 更好(見上)。</li>
+      <li><strong>Alpha 階段</strong>:桌面 app 未簽章、原生 Windows 未到,功能與穩定度都還在早期。</li>
+      <li><strong>數字自報</strong>:基準來自官方論文,未見第三方複驗;星數變動不引用。</li>
+    </ul>
+  </section>
+
+  <section id="notes">
+    <h2><span class="num">⑦</span> 重點 · 關聯 · 來源</h2>
+    <ul>
+      <li><strong>一句話</strong>:微軟用「苦澀的教訓」做的極簡 agent 框架——只給前沿模型 ~200 詞描述、一個 bash、自管上下文,其餘全交給模型,論文稱分數最高、花費最低。</li>
+      <li><strong>最大賣點</strong>:極小的模型面對面(~0.35K token + 1 工具)+ 每輪回報成本/上下文 meter 讓模型自我權衡。</li>
+      <li><strong>要留意</strong>:無沙盒、Alpha、只適合強模型、數字自報。</li>
+    </ul>
+    <div class="related">
+      <a href="./ai-coding-agent-power-techniques.html"><span class="rel-title">AI Coding Agent 技巧</span><span class="rel-sub">同線:怎麼把 coding agent 用好</span></a>
+      <a href="./sop-md.html"><span class="rel-title">SOP.md</span><span class="rel-sub">哲學對照組:主張用結構化契約「約束」代理,與 FreeHand 相反</span></a>
+      <a href="./lightpanda.html"><span class="rel-title">Lightpanda</span><span class="rel-sub">同理念:給 agent 的極簡後端工具</span></a>
+      <a href="./rust-anything.html"><span class="rel-title">Rust Anything</span><span class="rel-sub">放手讓代理改碼時,補上「不會偷偷改壞」的驗證閘門</span></a>
+    </div>
+    <p class="figcap" style="text-align:left">來源:<code>github.com/microsoft/FreeHand</code> README + arXiv 2612.02442(~200 詞提示 + 單一 bash + 自管上下文、四面向對照表、11 組基準結果、「無沙盒」警告、ChatGPT/API 登入、ACP、壓縮改寫自 pi-mono)。本頁為該 README 的繁體中文整理;效能數字為官方自報。</p>
+  </section>
+
+
+  <div class="footer">
+    <p>JustKM · AI 學習總目錄 · <a href="./index.html">← 回到 learn</a></p>
+  </div>
+
+</div>
+
+<script>
+  (function() {
+    const KEY = 'justkm-font-scale';
+    const STEP = 0.1, MIN = 0.7, MAX = 1.6, DEFAULT = 1.0;
+    const root = document.documentElement;
+    const valEl = document.getElementById('fa-value');
+    function apply(scale) {
+      scale = Math.max(MIN, Math.min(MAX, scale));
+      scale = Math.round(scale * 100) / 100;
+      root.style.setProperty('--font-scale', scale);
+      valEl.textContent = Math.round(scale * 100) + '%';
+      try { localStorage.setItem(KEY, scale); } catch(e) {}
+    }
+    let saved = DEFAULT;
+    try { const v = localStorage.getItem(KEY); if (v) saved = parseFloat(v) || DEFAULT; } catch(e) {}
+    apply(saved);
+    document.getElementById('fa-dec').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); });
+    document.getElementById('fa-inc').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); });
+    document.getElementById('fa-reset').addEventListener('click', () => apply(DEFAULT));
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === '+' || e.key === '=')) { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '-') { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '0') { e.preventDefault(); apply(DEFAULT); }
+    });
+  })();
+</script>
+
+</body>
+</html>

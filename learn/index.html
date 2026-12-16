@@ -230,6 +230,18 @@
       <div class="mt">9 節 + 3 SVG · codepawl/crucible · MCP · MIT · ~58KB</div>
       <div class="ds">給網頁用的輕量化即時 3D 引擎,內建 MCP 伺服器讓 Claude Code/Cursor/Codex/Gemini 用純 JSON 場景建模、打光、匯入 GLB,再拿回多視角 PNG 自我檢視修正。拆解 AI 原生閉環、「場景就是資料」(幾何+4×4 矩陣+材質)、雙渲染管線(Glaze 即時/Cook 路徑追蹤)、四品質層對 Blender 的 FLIP 基準、約 58KB gzip 的網頁預算,與 MCP「不收程式碼/不收遠端 URL」的安全邊界。</div>
     </a>
+    <a class="card" href="./sculta-3d-engine.html">
+      <div class="ic">🧊</div>
+      <div class="nm">Sculta:給 AI 代理的純 Rust 無頭 3D 建模引擎<span class="status ok">已建立</span></div>
+      <div class="mt">8 節 + 2 SVG · wrong-nebula · MCP · GPL-3.0 · ~1.7MB</div>
+      <div class="ds">用 Rust 從零寫、約 1.7MB(WASM ~0.8MB)的無頭多面體建模引擎,專給 AI 代理用,目標取代為此扛約 953MB 的無頭 Blender。核心是宣告式管線 Sculta-Pipe(box|bevel|shell|cut)、語意選擇器、嚴格流形 CSG 布林、交易式快照與零 GPU 棚拍渲染器;CLI/WASM/MCP 三用,可用 GBNF 約束讓本地模型只吐合法語法。附對無頭 Blender 的自報基準(約 77–89× 快、token 少 3.49×、體積小約 530×)。和 Crucible 同賽道但偏幾何建模,注意授權是 GPL 而非 MIT。</div>
+    </a>
+    <a class="card" href="./freehand.html">
+      <div class="ic">✋</div>
+      <div class="nm">FreeHand:微軟開源、把決定權全交給模型的極簡代理框架<span class="status ok">已建立</span></div>
+      <div class="mt">7 節 + 1 SVG · microsoft · MIT · PyPI freehand-ai · 有 arXiv</div>
+      <div class="ds">微軟用「苦澀的教訓」做的 coding agent 框架:不給長系統規則、不給幾十個預設工具、不自動壓縮上下文,只給前沿模型約 200 詞描述 + 一個 bash 工具 + 自管上下文,其餘全交給模型。論文稱在 5 基準 × 3 模型家族上分數最高、花費最低、平均最快。拆解拐杖 vs 牢籠的論點、四面向對照表、每輪回報成本/上下文的 meter、ChatGPT/API 登入與三介面。要留意:Alpha、無沙盒(指令用你權限直接跑)、且配前沿模型才划算。和 SOP.md 恰是「放手 vs 約束」的哲學對照。</div>
+    </a>
     <a class="card" href="./ohmygame.html">
       <div class="ic">🎮</div>
       <div class="nm">OhMyGame:用 AI 做遊戲的開源工作室<span class="status ok">已建立</span></div>
@@ -389,6 +401,12 @@
   <div class="group-title">🧠 模型訓練 &amp; Agent 架構</div>
   <div class="group-sub">小模型專用化、自我演化、編碼 Agent harness 與品質方法論</div>
   <div class="grid">
+    <a class="card" href="./unlimited-svg.html">
+      <div class="ic">🖊️</div>
+      <div class="nm">Unlimited SVG:百度開源、把任何圖重畫成可編輯向量圖的小模型<span class="status ok">已建立</span></div>
+      <div class="mt">5 節 + 1 SVG · baidu · 基於 DeepSeek-OCR · MIT · HF/ModelScope</div>
+      <div class="ds">百度開源的多模態模型,把任何點陣圖(照片/畫面)重畫成結構化、可再編輯的 SVG——放大不失真、節點可改。難點是複雜圖的完整 SVG 常破萬 token、大模型跑長序列又慢又貴;它基於 DeepSeek-OCR 兩端突破:輸入端 DeepEncoder 把 2048² 影像壓成僅 1024 個視覺 token、輸出端 MoE 每 token 只啟用約 0.5B 參數,於是能在可本機部署的小模型上穩定生成破萬 token 的複雜 SVG。附 Transformers/vLLM 跑法與依圖種調溫度(CAD 低溫保座標、照片高溫)。需 BF16 GPU。</div>
+    </a>
     <a class="card" href="./train-slm-single-task.html">
       <div class="ic">🧠</div>
       <div class="nm">訓練小模型做單一任務<span class="status ok">已建立</span></div>
@@ -647,6 +665,18 @@
   <div class="group-title">🌐 開發基礎</div>
   <div class="group-sub">串接 API／部署推論前的必備知識與日常工程工具</div>
   <div class="grid">
+    <a class="card" href="./rust-anything.html">
+      <div class="ic">🦀</div>
+      <div class="nm">Rust Anything:漸進改寫成 Rust 的「行為對照」安全網<span class="status ok">已建立</span></div>
+      <div class="mt">7 節 + 1 SVG · erkamyaman · MIT · crates/npm</div>
+      <div class="ds">把舊程式(TS/Python/Go…)改寫成 Rust 時,最難的不是寫 Rust 而是確定行為沒變。它不替你寫(寫的是你的 coding agent),而是那張安全網:錄下原程式對一批輸入的行為→用同一份錄製重放你的 Rust 版→逐項 diff→過 gate(行為+建置+測試,還自己補 held-out/擾動輸入)。能架「Rust 前門」讓沒改完的路徑自動回退原程式,一塊一塊安全搬。附 Prettier/ESLint/json-server 實測(連變慢案例都誠實列),全程本機無遙測。和 FreeHand 搭:放手讓代理改、但不會偷偷改壞。</div>
+    </a>
+    <a class="card" href="./idroid.html">
+      <div class="ic">📱</div>
+      <div class="nm">iDroid:在 Android 上原生跑未改版 iOS(不模擬 CPU)<span class="status ok">已建立</span></div>
+      <div class="mt">6 節 + 1 SVG · tiann · 早期開發(WIP) · 讀架構文件</div>
+      <div class="ds">在一個普通 App 裡用手機自己的 arm64 CPU 原生跑未改版 iOS,一路到主畫面與 App,不刷機、不 root、不模擬 CPU、無 hypervisor。洞見是 Android 與 iPhone 同為 arm64,所以只需替換核心:一支小程式 ikernel 以 seccomp 攔下 iOS 的每個 syscall、頂替 Apple 的 XNU(BSD/Mach IPC/IOKit)。iOS 行程是真的 Linux 行程、Metal 經 reims-vgpu 轉 Vulkan 上 GPU 最高 120fps、硬體用描述不模擬。拆解架構、硬需求(6GB+ RAM、特定核心)與法律界線(韌體授權責任在使用者、與 Apple/Google 無隸屬)。作者是 KernelSU 作者。</div>
+    </a>
     <a class="card" href="./network-basics.html">
       <div class="ic">🌐</div>
       <div class="nm">網路小白入門：REST 與 WebSocket<span class="status ok">已建立</span></div>
@@ -725,6 +755,12 @@
   <div class="group-title">📎 其他</div>
   <div class="group-sub">已收錄於上方主文的巢狀子頁速查（ai-quality／self-evolving 系列）</div>
   <div class="grid">
+    <a class="card" href="./batteryhub.html">
+      <div class="ic">🔋</div>
+      <div class="nm">BatteryHub:Windows 工作列直接看無線裝置電量(免廠商軟體)<span class="status ok">已建立</span></div>
+      <div class="mt">6 節 + 1 SVG · krisgfx9 · C++/Win32 · GPL-3.0 · ~350KB</div>
+      <div class="ds">約 350KB、佔 ~2MB RAM 的 Windows 小工具(前身 Wireless Battery),把無線滑鼠/耳機/鍵盤/手把的電量直接畫在工作列,免裝羅技/雷蛇等臃腫控制軟體。純 C++/Win32、無背景服務、可免系統管理員安裝;支援十多家品牌(多數直接查驅動,部分耳機走內建 HeadsetControl,藍牙走 GATT)。拆解多路徑讀取、工作列狀態(低電紅/充電⚡/睡眠淡色)、省手把電/每 App 音量/Now Playing,以及本機歷史不上網的隱私設計。另有 Linux CMake port。非微軟、獨立開發者維護。</div>
+    </a>
     <a class="card" href="./ai-quality/gpt-researcher.html">
       <div class="ic">🔎</div>
       <div class="nm">ai-quality · GPT-Researcher</div>

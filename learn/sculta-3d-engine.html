@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Sculta:給 AI 代理的純 Rust 無頭 3D 建模引擎 · JustKM</title>
+  <style>
+    :root {
+      --canvas: #ffffff; --page: #fafaf9; --surface: #f6f5f4;
+      --ink: #1a1a1a; --charcoal: #37352f; --slate: #5d5b54; --steel: #787671; --stone: #a4a097; --muted: #bbb8b1;
+      --hairline: #e5e3df; --hairline-soft: #ede9e4; --hairline-strong: #c8c4be;
+      --primary: #5645d4; --primary-deep: #3a2a99; --on-primary: #ffffff;
+      --navy: #0a1530; --navy-mid: #1a2a52;
+      --link: #0075de;
+      --orange: #dd5b00; --pink: #ff64c8; --purple: #7b3ff2; --teal: #2a9d99; --green: #1aae39; --error: #e03131;
+      --tint-peach: #ffe8d4; --tint-rose: #fde0ec; --tint-mint: #d9f3e1; --tint-lavender: #e6e0f5; --tint-sky: #dcecfa; --tint-yellow: #fef7d6; --tint-gray: #f0eeec;
+      --code-bg: #f6f5f4;
+      --font-scale: 1;
+    }
+    html { font-size: calc(16px * var(--font-scale)); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: "Inter", -apple-system, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      background: var(--page); color: var(--charcoal); line-height: 1.75; min-height: 100vh; padding: 40px 20px 80px; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 980px; margin: 0 auto; }
+    .font-adjuster { position: fixed; top: 16px; right: 16px; z-index: 999; background: var(--canvas); border: 1px solid var(--hairline);
+      border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 4px; box-shadow: 0 4px 14px rgba(16,16,16,0.08); }
+    .font-adjuster button { background: #fff; border: 1px solid var(--hairline); color: var(--charcoal); width: 32px; height: 32px;
+      border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+    .font-adjuster button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .font-adjuster .fa-label { font-size: 0.6875rem; color: var(--stone); margin: 0 4px; letter-spacing: 0.5px; }
+    .font-adjuster .fa-value { font-size: 0.6875rem; color: var(--primary); font-weight: 700; min-width: 36px; text-align: center; font-family: 'SF Mono', monospace; }
+    .back-home { display: inline-block; margin-bottom: 20px; color: var(--primary); text-decoration: none; font-size: 0.875rem;
+      padding: 6px 14px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+    .back-home:hover { border-color: var(--primary); }
+    .hero { background: var(--navy); border-radius: 18px; padding: 40px 36px; margin-bottom: 26px; position: relative; overflow: hidden; box-shadow: 0 12px 30px rgba(10,21,48,0.16); }
+    .hero::after { content: ''; position: absolute; top: 22px; right: 30px; width: 130px; height: 60px;
+      background-image: radial-gradient(circle, #5645d4 6px, transparent 7px), radial-gradient(circle, #2a9d99 6px, transparent 7px), radial-gradient(circle, #dd5b00 6px, transparent 7px), radial-gradient(circle, #f5d75e 6px, transparent 7px);
+      background-position: 0 0, 34px 18px, 68px 2px, 100px 22px; background-repeat: no-repeat; opacity: .9; }
+    .hero h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.6px; margin-bottom: 8px; color: #fff; line-height: 1.3; }
+    .hero .sub { color: #b9c2d6; font-size: 0.9375rem; margin-bottom: 16px; }
+    .badge { display: inline-block; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 20px;
+      padding: 4px 12px; font-size: 0.7rem; color: #e7ebf3; margin-right: 6px; margin-bottom: 6px; }
+    .badge.blue { color: #bcd8ff; border-color: rgba(120,180,255,.4); }
+    .badge.green { color: #b6f0c4; border-color: rgba(60,200,120,.4); }
+    .badge.orange { color: #ffcf9e; border-color: rgba(255,160,80,.4); }
+    .toc { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 14px; padding: 18px 22px; margin-bottom: 26px; box-shadow: 0 1px 3px rgba(16,16,16,0.04); }
+    .toc-title { font-size: 0.72rem; font-weight: 700; color: var(--stone); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 4px; }
+    .toc a { color: var(--slate); text-decoration: none; font-size: 0.8125rem; padding: 5px 10px; border-radius: 7px; transition: all 0.15s; }
+    .toc a:hover { color: var(--primary); background: var(--tint-lavender); }
+    section { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 16px; padding: 28px 32px; margin-bottom: 22px; scroll-margin-top: 20px; box-shadow: 0 1px 3px rgba(16,16,16,0.03); }
+    section h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; letter-spacing: -0.3px; color: var(--ink); }
+    section h2 .num { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 7px; color: #fff; font-size: 0.8125rem; font-weight: 800; background: var(--primary); border-radius: 8px; }
+    section h3 { font-size: 1.0625rem; font-weight: 700; color: var(--primary); margin-top: 24px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+    section h4 { font-size: 0.875rem; font-weight: 700; color: var(--slate); margin-top: 18px; margin-bottom: 6px; }
+    section p { margin-bottom: 10px; color: var(--charcoal); font-size: 0.9rem; }
+    section ul, section ol { padding-left: 22px; margin-bottom: 14px; color: var(--charcoal); font-size: 0.9rem; }
+    section li { margin-bottom: 6px; }
+    section strong { color: var(--ink); }
+    section code { font-family: 'SF Mono', Menlo, monospace; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 0.82rem; }
+    th { text-align: left; background: var(--surface); color: var(--ink); padding: 9px 12px; border: 1px solid var(--hairline); font-weight: 700; overflow-wrap: anywhere; }
+    td { padding: 9px 12px; border: 1px solid var(--hairline); color: var(--slate); vertical-align: top; overflow-wrap: anywhere; }
+    tr:hover td { background: #fbfbfa; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 12px 0 18px; }
+    .table-wrap table { margin: 0; }
+    pre { background: #0d1526; border: 1px solid #22304e; border-radius: 10px; padding: 16px 18px; overflow-x: auto; margin: 10px 0 14px; font-size: 0.76rem; line-height: 1.62; color: #d7deee; font-family: 'SF Mono', Menlo, monospace; }
+    pre .cm { color: #7f8db0; }
+    pre .kw { color: #ffcf9e; }
+    pre .st { color: #b6f0c4; }
+    p code, li code, td code { background: var(--code-bg); border: 1px solid var(--hairline); padding: 1px 5px; border-radius: 4px; font-size: 0.78rem; color: var(--orange); }
+    .fig { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 16px; margin: 16px 0; text-align: center; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .fig svg { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; }
+    .figcap { font-size: 0.72rem; color: var(--stone); margin-top: 8px; text-align: center; }
+    .fig .scroll-hint { display: none; font-size: 0.68rem; color: var(--primary); margin-bottom: 8px; font-weight: 700; }
+    .callout { border-left: 3px solid var(--primary); background: var(--tint-lavender); padding: 13px 16px; border-radius: 0 10px 10px 0; margin: 12px 0 16px; font-size: 0.86rem; color: var(--charcoal); }
+    .callout.tip { border-left-color: var(--green); background: var(--tint-mint); }
+    .callout.warn { border-left-color: var(--orange); background: var(--tint-yellow); }
+    .callout.info { border-left-color: var(--primary); background: var(--tint-lavender); }
+    .callout strong { color: var(--ink); }
+    .footer { text-align: center; color: var(--stone); font-size: 0.75rem; margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--hairline); }
+    .footer a { color: var(--primary); text-decoration: none; }
+    .related { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px 20px; margin: 12px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .related a { color: var(--primary); text-decoration: none; font-size: 0.875rem; padding: 11px 15px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--canvas); transition: all 0.15s; display: block; }
+    .related a:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(86,69,212,0.10); }
+    .related .rel-title { color: var(--ink); font-weight: 700; }
+    .related .rel-sub { color: var(--stone); font-size: 0.75rem; margin-top: 2px; }
+    @media (max-width: 640px) {
+      body { padding: 22px 12px 60px; }
+      .container { max-width: 100%; }
+      section { padding: 20px 15px; }
+      .hero { padding: 26px 18px; }
+      .hero h1 { font-size: 1.18rem; }
+      .hero .sub { font-size: 0.84rem; }
+      section h2 { font-size: 1.12rem; }
+      .related { grid-template-columns: 1fr; }
+      .toc-grid { grid-template-columns: 1fr 1fr; }
+      .hero::after { display: none; }
+      .font-adjuster { top: 8px; right: 8px; padding: 4px 6px; }
+      .font-adjuster button { width: 28px; height: 28px; font-size: 12px; }
+      table { font-size: 0.78rem; }
+      th, td { padding: 7px 9px; }
+      .fig { padding: 10px 8px; }
+      .fig svg { min-width: 560px; }
+      .fig .scroll-hint { display: block; }
+      .table-wrap table { min-width: 540px; }
+      .table-wrap::before { content: "\2190 \5DE6\53F3\6ED1\52D5\770B\5B8C\6574\8868\683C \2192"; display: block; font-size: 0.68rem; color: var(--primary); font-weight: 700; margin-bottom: 6px; }
+    }
+    @media (max-width: 380px) { .toc-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="font-adjuster" role="group" aria-label="字級調整">
+  <button id="fa-dec" title="字級變小 (-)" aria-label="字級變小">A−</button>
+  <span class="fa-label">字級</span>
+  <span class="fa-value" id="fa-value">100%</span>
+  <button id="fa-inc" title="字級變大 (+)" aria-label="字級變大">A+</button>
+  <button id="fa-reset" title="重設 (100%)" aria-label="重設字級" style="font-size:11px;">⟲</button>
+</div>
+
+<div class="container">
+
+  <a class="back-home" href="./index.html">← 回到 AI 學習總目錄</a>
+
+  <div class="hero">
+    <h1>🧊 Sculta:給 AI 代理的純 Rust 無頭 3D 建模引擎</h1>
+    <p class="sub">一個用 Rust 從零寫、約 <strong>1.7MB</strong>(WASM 約 0.8MB)的無頭(headless)多面體建模引擎,專門給 AI 代理用——目標是取代為了「讓代理建個模型」而裝的 <strong>約 953MB 的無頭 Blender</strong>。核心是一套宣告式管線語言 <strong>Sculta-Pipe</strong>(<code>box | bevel | shell | cut</code>)、語意選擇器、嚴格<strong>流形(manifold)CSG 布林</strong>、交易式快照,與零 GPU 的棚拍渲染器。CLI / WASM / 內建 <strong>MCP 伺服器</strong>三種用法。授權 <strong>GPL-3.0-or-later</strong>。</p>
+    <div><span class="badge blue">純 Rust · 無頭 · 為 AI 代理而生</span>
+      <span class="badge green">~1.7MB 原生 / ~0.8MB WASM(對照無頭 Blender ~953MB)</span>
+      <span class="badge orange">CLI · WASM · MCP 伺服器 · GPL-3.0-or-later</span></div>
+  </div>
+
+  <nav class="toc">
+    <div class="toc-title">📑 目錄</div>
+    <div class="toc-grid">
+      <a href="#tldr">⓪ 一句話總結</a>
+      <a href="#why">① 為什麼代理需要另一種 3D</a>
+      <a href="#pipe">② Sculta-Pipe:宣告式管線</a>
+      <a href="#arch">③ 從 NL 到模型的管線</a>
+      <a href="#bench">④ 對無頭 Blender 的基準</a>
+      <a href="#mcp">⑤ 三種用法與 MCP</a>
+      <a href="#scope">⑥ 能與不能 · 誠實邊界</a>
+      <a href="#notes">⑦ 重點 · 關聯 · 來源</a>
+    </div>
+  </nav>
+
+  <section id="tldr">
+    <h2><span class="num">⓪</span> 一句話總結</h2>
+    <p><strong>Sculta 是一個「給程式/代理呼叫」而不是「給人滑鼠拖拉」的 3D 建模引擎。</strong>它用 Rust 從零寫,只跑在命令列、WASM 或 MCP 之下,不開視窗、不需要 GPU;你(或 AI 代理)用一段宣告式的 <code>Sculta-Pipe</code> 文字描述「怎麼把這個形狀做出來」,它就產出一個保證<strong>封閉可製造(manifold)</strong>的網格,再匯出成 <code>.glb / .stl / .step / .obj / .3mf / .svg / .png</code>。</p>
+    <div class="callout info"><strong>它在這份筆記裡的位置:</strong>和站內的 <a href="./crucible-ai-3d-engine.html" style="color:var(--link)">Crucible</a> 是同一條「<strong>AI 原生的 3D + MCP</strong>」賽道,但分工不同——Crucible 偏<strong>場景組裝與即時/路徑追蹤渲染</strong>(擺物件、打光、出圖),Sculta 偏<strong>幾何本身的參數化建模</strong>(把一個零件/形狀精確地做出來、保證流形、匯出 STEP/STL 可製造)。兩者都用「代理吐 JSON/DSL → 引擎算 → 回報」的閉環。注意授權差異:Crucible 是 MIT、Sculta 是 <strong>GPL-3.0-or-later</strong>(商用整合前要讀清楚)。</div>
+    <p class="figcap" style="text-align:left">註:這是本週一支中文 GitHub 趨勢短片介紹的六個專案之一(影片稱約 2.6 萬星)。星數會變動、本頁不逐一引用;以下內容一律以官方 README 為準,並修正影片中與 README 不符之處(例如授權是 GPL 而非 MIT)。</p>
+  </section>
+
+  <section id="why">
+    <h2><span class="num">①</span> 為什麼代理需要另一種 3D</h2>
+    <p>讓 AI 代理「做一個 3D 模型」時,傳統作法是叫它寫 Blender 的 <code>bpy</code> 腳本,再跑無頭 Blender。這在代理場景有三個痛點:</p>
+    <ul>
+      <li><strong>體積</strong>:一個無頭 Blender 執行環境約 <strong>953MB</strong>;Sculta 原生約 <strong>1.7MB</strong>、WASM 約 <strong>0.8MB</strong>,差了兩三個數量級,容器/函式環境裡能同時開很多個。</li>
+      <li><strong>token 成本</strong>:<code>bpy</code> 是一套龐大、命令式、容易出錯的 API,模型要花很多 token 才寫得對;Sculta 的 DSL 刻意小而宣告式,官方基準同一批任務用掉的 token 約少 <strong>3.49×</strong>。</li>
+      <li><strong>正確性</strong>:代理寫的 <code>bpy</code> 很容易產出破面、非流形、無法 3D 列印的網格;Sculta 的布林是<strong>嚴格流形 CSG</strong>,做不出合法結果會直接報錯,而不是默默給你一個壞掉的網格。</li>
+    </ul>
+    <div class="callout tip"><strong>一句話:</strong>Sculta 把「3D 建模」從「驅動一個給人用的大軟體」改寫成「呼叫一個小而嚴格、適合機器生成的函式庫」。對 AI 代理來說,小、快、會在錯的時候喊錯,比功能無窮更重要。</div>
+  </section>
+
+  <section id="pipe">
+    <h2><span class="num">②</span> Sculta-Pipe:宣告式管線</h2>
+    <p>核心輸入是一段像 shell pipe 的文字,每一段是一個運算,左到右串起來。重點是用<strong>語意選擇器</strong>挑面/邊(例如「頂面」「所有外緣」),而不是記硬編號——這樣代理不必在腦中維護幾何索引。</p>
+    <pre><span class="cm"># 做一個帶圓角、挖空的盒子,再在頂面切一個孔</span>
+box size=40,40,20
+  | bevel edges=all radius=2       <span class="cm"># 所有邊倒角</span>
+  | shell faces=top thickness=1.5  <span class="cm"># 從頂面挖空成殼</span>
+  | cut (cylinder r=5 h=30) at=top <span class="cm"># 用圓柱在頂面切孔(流形布林)</span></pre>
+    <ul>
+      <li><strong>語意選擇器</strong>:<code>faces=top</code>、<code>edges=all</code> 之類,引擎自己解析成實際的幾何元素。</li>
+      <li><strong>交易式快照</strong>:每一步都能回溯;代理試錯時可以「退回上一個好狀態」而不是重算整條。</li>
+      <li><strong>可被約束解碼</strong>:官方提供 <strong>GBNF 文法</strong>,可讓本地 LLM 的輸出被<strong>限制只能生成合法的 Sculta-Pipe</strong>,直接砍掉語法錯誤這一類問題。</li>
+    </ul>
+  </section>
+
+  <section id="arch">
+    <h2><span class="num">③</span> 從 NL 到模型的管線</h2>
+    <p>一條典型的「自然語言 → 可匯出模型」閉環長這樣:</p>
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看完整圖 →</div>
+      <svg viewBox="0 0 720 240" role="img" aria-label="Sculta 管線:使用者或 AI 代理給自然語言需求,LLM(可用 GBNF 文法約束)產出 Sculta-Pipe 文字;引擎解析管線,逐步套用運算(box、bevel、shell、cut),每步做嚴格流形 CSG 布林並建立交易式快照;產出一個保證封閉、可製造的網格,經過 QEM 網格簡化與 LSCM 展 UV;最後由零 GPU 的棚拍渲染器出 PNG 預覽,或匯出 glb/stl/step/obj/3mf/svg。整個引擎約 1.7MB,不需要 GPU、不開視窗。">
+        <defs><marker id="ar" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#8a93ad"/></marker></defs>
+        <g font-family="sans-serif">
+          <rect x="14" y="40" width="120" height="54" rx="9" fill="#dcecfa" stroke="#0075de" stroke-width="1.4"/>
+          <text x="74" y="62" text-anchor="middle" font-size="9" font-weight="700" fill="#005bb0">使用者 / AI 代理</text>
+          <text x="74" y="78" text-anchor="middle" font-size="7.4" fill="#5d5b54">自然語言需求</text>
+          <rect x="158" y="40" width="130" height="54" rx="9" fill="#e6e0f5" stroke="#5645d4" stroke-width="1.4"/>
+          <text x="223" y="60" text-anchor="middle" font-size="9" font-weight="700" fill="#3a2a99">LLM</text>
+          <text x="223" y="75" text-anchor="middle" font-size="7" fill="#5d5b54">GBNF 文法約束</text>
+          <text x="223" y="87" text-anchor="middle" font-size="7" fill="#5d5b54">→ 只吐合法 Sculta-Pipe</text>
+          <rect x="312" y="30" width="150" height="74" rx="10" fill="#fef7d6" stroke="#dd5b00" stroke-width="1.6"/>
+          <text x="387" y="50" text-anchor="middle" font-size="9" font-weight="800" fill="#b34700">Sculta 引擎</text>
+          <text x="387" y="66" text-anchor="middle" font-size="7" fill="#37352f">解析管線 · 逐步運算</text>
+          <text x="387" y="78" text-anchor="middle" font-size="7" fill="#37352f">嚴格流形 CSG 布林</text>
+          <text x="387" y="90" text-anchor="middle" font-size="7" fill="#37352f">交易式快照(可回溯)</text>
+          <rect x="486" y="40" width="130" height="54" rx="9" fill="#d9f3e1" stroke="#1aae39" stroke-width="1.4"/>
+          <text x="551" y="60" text-anchor="middle" font-size="9" font-weight="700" fill="#137a29">封閉網格</text>
+          <text x="551" y="75" text-anchor="middle" font-size="7" fill="#5d5b54">QEM 簡化</text>
+          <text x="551" y="87" text-anchor="middle" font-size="7" fill="#5d5b54">LSCM 展 UV</text>
+          <line x1="134" y1="67" x2="156" y2="67" stroke="#8a93ad" stroke-width="1.5" marker-end="url(#ar)"/>
+          <line x1="288" y1="67" x2="310" y2="67" stroke="#8a93ad" stroke-width="1.5" marker-end="url(#ar)"/>
+          <line x1="462" y1="67" x2="484" y2="67" stroke="#8a93ad" stroke-width="1.5" marker-end="url(#ar)"/>
+          <rect x="300" y="150" width="150" height="46" rx="9" fill="#f0eeec" stroke="#787671" stroke-width="1.2"/>
+          <text x="375" y="170" text-anchor="middle" font-size="8" font-weight="700" fill="#37352f">零 GPU 棚拍渲染器</text>
+          <text x="375" y="184" text-anchor="middle" font-size="7" fill="#5d5b54">出 PNG 預覽給代理看</text>
+          <rect x="486" y="150" width="130" height="46" rx="9" fill="#f0eeec" stroke="#787671" stroke-width="1.2"/>
+          <text x="551" y="168" text-anchor="middle" font-size="7.6" font-weight="700" fill="#37352f">匯出</text>
+          <text x="551" y="182" text-anchor="middle" font-size="6.8" fill="#5d5b54">glb/stl/step/obj/3mf/svg</text>
+          <line x1="551" y1="94" x2="551" y2="148" stroke="#8a93ad" stroke-width="1.5" marker-end="url(#ar)"/>
+          <line x1="430" y1="104" x2="390" y2="148" stroke="#8a93ad" stroke-width="1.5" marker-end="url(#ar)"/>
+          <path d="M375 196 C 200 220, 120 150, 74 96" fill="none" stroke="#dd5b00" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+          <text x="180" y="214" font-size="7" fill="#b34700">代理看 PNG → 修改管線 → 重跑(自我檢視閉環)</text>
+        </g>
+      </svg>
+      <div class="figcap">▲ 和站內 Machine Skill / Crucible 一樣的「產出 → 自我檢視 → 修正」閉環,差別是 Sculta 專注在<strong>幾何建模的正確性</strong>:每一步布林都保證流形,壞掉會報錯而不是默默產出破面。</div>
+    </div>
+  </section>
+
+  <section id="bench">
+    <h2><span class="num">④</span> 對無頭 Blender 的基準</h2>
+    <p>README 附了一張對照表,拿 Sculta 和「代理寫 <code>bpy</code> + Blender 5.3 無頭」比。以下數字<strong>皆為專案自報</strong>,實際會隨任務與硬體變動:</p>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>面向</th><th>代理 + 無頭 Blender</th><th>Sculta</th><th>差距(自報)</th></tr></thead>
+      <tbody>
+        <tr><td>冷啟動 / 單任務耗時</td><td>慢</td><td>快</td><td>約 <strong>77–89×</strong> 更快</td></tr>
+        <tr><td>生成所需 token</td><td>多(bpy API 龐大)</td><td>少(小 DSL)</td><td>約 <strong>3.49×</strong> 更少</td></tr>
+        <tr><td>任務通過率</td><td>較低</td><td>高</td><td><strong>95.5–100%</strong></td></tr>
+        <tr><td>體積</td><td>約 953MB</td><td>約 1.7MB</td><td>約 <strong>530×</strong> 更小</td></tr>
+        <tr><td>記憶體</td><td>高</td><td>低</td><td>約 <strong>16–36×</strong> 更少</td></tr>
+        <tr><td>MCP 工具 schema</td><td>—</td><td>4 個工具 / 約 900 token</td><td>代理一眼看完</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="callout warn"><strong>怎麼讀這張表:</strong>這是「<strong>為 AI 代理做一個零件</strong>」這個特定場景的比較,不是說 Sculta 功能強過 Blender。Blender 是全功能 DCC(雕刻、動畫、算圖、模擬…),Sculta 只做參數化多面體建模。表要表達的是:<strong>在代理自動建模這一格,小而專的工具贏在啟動快、token 省、結果可靠</strong>。</div>
+  </section>
+
+  <section id="mcp">
+    <h2><span class="num">⑤</span> 三種用法與 MCP</h2>
+    <ul>
+      <li><strong>CLI</strong>:把一段 Sculta-Pipe 丟進去,吐出模型檔。適合腳本與 CI。</li>
+      <li><strong>WASM</strong>:約 0.8MB,可直接跑在瀏覽器或邊緣環境,不必裝原生依賴。</li>
+      <li><strong>MCP 伺服器</strong>:內建、對外只暴露約 <strong>4 個工具、schema 約 900 token</strong>,讓 Claude Code / Cursor / Codex 等代理直接呼叫建模與匯出,不必自己拼命令列。</li>
+    </ul>
+    <p>npm 套件名是 <code>sculta-3d</code>。可選的 <code>sculta-server</code> 提供常駐服務。匯出支援 <code>.glb / .obj / .stl / .step(AP214)/ .3mf / .svg / .png</code>,並內建 <strong>QEM 網格簡化</strong>(降面數)與 <strong>LSCM 自動展 UV</strong>。</p>
+  </section>
+
+  <section id="scope">
+    <h2><span class="num">⑥</span> 能與不能 · 誠實邊界</h2>
+    <ul>
+      <li><strong>能</strong>:參數化多面體建模、嚴格流形布林、可製造輸出(STEP/STL)、零 GPU 預覽出圖、約束解碼讓本地小模型也能穩定生成。</li>
+      <li><strong>不是</strong>:不是全功能 DCC——沒有雕刻、骨架動畫、物理模擬、材質節點那一整套;要那些還是得回 Blender。</li>
+      <li><strong>授權</strong>:<strong>GPL-3.0-or-later</strong>。要把它嵌進閉源商用產品前,務必先確認 GPL 的傳染性條款是否可接受(這點影片沒提,和 Crucible 的 MIT 很不一樣)。</li>
+      <li><strong>數字來源</strong>:上面的基準與體積都是 README 自報,未經第三方複驗;星數隨時變動,本頁不引用。</li>
+    </ul>
+  </section>
+
+  <section id="notes">
+    <h2><span class="num">⑦</span> 重點 · 關聯 · 來源</h2>
+    <ul>
+      <li><strong>一句話</strong>:把 3D 建模縮成「一個 1.7MB、會在錯的時候喊錯的小引擎」,專門餵給 AI 代理,取代為此扛 953MB 的無頭 Blender。</li>
+      <li><strong>最大賣點</strong>:嚴格流形 CSG + GBNF 約束解碼——前者保證輸出可製造,後者保證生成語法合法。</li>
+      <li><strong>要留意</strong>:GPL 授權;基準為自報;功能面窄(只做建模)。</li>
+    </ul>
+    <div class="related">
+      <a href="./crucible-ai-3d-engine.html"><span class="rel-title">Crucible</span><span class="rel-sub">同賽道:AI 原生 3D + MCP,但偏場景組裝與渲染(MIT)</span></a>
+      <a href="./machine-skill.html"><span class="rel-title">Machine Skill</span><span class="rel-sub">一句話 → 跑真物理的 3D 機械,同「產出→自我檢視」閉環</span></a>
+      <a href="./ohmygame.html"><span class="rel-title">OhMyGame</span><span class="rel-sub">AI 做遊戲工作室,3D/美術/碼同畫布,也走 MCP</span></a>
+      <a href="./lightpanda.html"><span class="rel-title">Lightpanda</span><span class="rel-sub">同理念:為 AI 代理從零寫的小而專工具(無頭瀏覽器)</span></a>
+    </div>
+    <p class="figcap" style="text-align:left">來源:<code>github.com/wrong-nebula/sculta</code> README(授權 GPL-3.0-or-later、npm <code>sculta-3d</code>、基準表、Sculta-Pipe 與 GBNF 說明)。本頁為該 README 的繁體中文整理;所有效能/體積數字為專案自報,未經獨立複驗。</p>
+  </section>
+
+
+  <div class="footer">
+    <p>JustKM · AI 學習總目錄 · <a href="./index.html">← 回到 learn</a></p>
+  </div>
+
+</div>
+
+<script>
+  (function() {
+    const KEY = 'justkm-font-scale';
+    const STEP = 0.1, MIN = 0.7, MAX = 1.6, DEFAULT = 1.0;
+    const root = document.documentElement;
+    const valEl = document.getElementById('fa-value');
+    function apply(scale) {
+      scale = Math.max(MIN, Math.min(MAX, scale));
+      scale = Math.round(scale * 100) / 100;
+      root.style.setProperty('--font-scale', scale);
+      valEl.textContent = Math.round(scale * 100) + '%';
+      try { localStorage.setItem(KEY, scale); } catch(e) {}
+    }
+    let saved = DEFAULT;
+    try { const v = localStorage.getItem(KEY); if (v) saved = parseFloat(v) || DEFAULT; } catch(e) {}
+    apply(saved);
+    document.getElementById('fa-dec').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); });
+    document.getElementById('fa-inc').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); });
+    document.getElementById('fa-reset').addEventListener('click', () => apply(DEFAULT));
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === '+' || e.key === '=')) { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '-') { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '0') { e.preventDefault(); apply(DEFAULT); }
+    });
+  })();
+</script>
+
+</body>
+</html>
