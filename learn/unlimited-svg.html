@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Unlimited SVG:百度開源、把任何圖重畫成可編輯向量圖的小模型 · JustKM</title>
+  <style>
+    :root {
+      --canvas: #ffffff; --page: #fafaf9; --surface: #f6f5f4;
+      --ink: #1a1a1a; --charcoal: #37352f; --slate: #5d5b54; --steel: #787671; --stone: #a4a097; --muted: #bbb8b1;
+      --hairline: #e5e3df; --hairline-soft: #ede9e4; --hairline-strong: #c8c4be;
+      --primary: #5645d4; --primary-deep: #3a2a99; --on-primary: #ffffff;
+      --navy: #0a1530; --navy-mid: #1a2a52;
+      --link: #0075de;
+      --orange: #dd5b00; --pink: #ff64c8; --purple: #7b3ff2; --teal: #2a9d99; --green: #1aae39; --error: #e03131;
+      --tint-peach: #ffe8d4; --tint-rose: #fde0ec; --tint-mint: #d9f3e1; --tint-lavender: #e6e0f5; --tint-sky: #dcecfa; --tint-yellow: #fef7d6; --tint-gray: #f0eeec;
+      --code-bg: #f6f5f4;
+      --font-scale: 1;
+    }
+    html { font-size: calc(16px * var(--font-scale)); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: "Inter", -apple-system, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      background: var(--page); color: var(--charcoal); line-height: 1.75; min-height: 100vh; padding: 40px 20px 80px; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 980px; margin: 0 auto; }
+    .font-adjuster { position: fixed; top: 16px; right: 16px; z-index: 999; background: var(--canvas); border: 1px solid var(--hairline);
+      border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 4px; box-shadow: 0 4px 14px rgba(16,16,16,0.08); }
+    .font-adjuster button { background: #fff; border: 1px solid var(--hairline); color: var(--charcoal); width: 32px; height: 32px;
+      border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+    .font-adjuster button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .font-adjuster .fa-label { font-size: 0.6875rem; color: var(--stone); margin: 0 4px; letter-spacing: 0.5px; }
+    .font-adjuster .fa-value { font-size: 0.6875rem; color: var(--primary); font-weight: 700; min-width: 36px; text-align: center; font-family: 'SF Mono', monospace; }
+    .back-home { display: inline-block; margin-bottom: 20px; color: var(--primary); text-decoration: none; font-size: 0.875rem;
+      padding: 6px 14px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+    .back-home:hover { border-color: var(--primary); }
+    .hero { background: var(--navy); border-radius: 18px; padding: 40px 36px; margin-bottom: 26px; position: relative; overflow: hidden; box-shadow: 0 12px 30px rgba(10,21,48,0.16); }
+    .hero::after { content: ''; position: absolute; top: 22px; right: 30px; width: 130px; height: 60px;
+      background-image: radial-gradient(circle, #5b5bd6 6px, transparent 7px), radial-gradient(circle, #2a9d99 6px, transparent 7px), radial-gradient(circle, #dd5b00 6px, transparent 7px), radial-gradient(circle, #f5d75e 6px, transparent 7px);
+      background-position: 0 0, 34px 18px, 68px 2px, 100px 22px; background-repeat: no-repeat; opacity: .9; }
+    .hero h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.6px; margin-bottom: 8px; color: #fff; line-height: 1.3; }
+    .hero .sub { color: #b9c2d6; font-size: 0.9375rem; margin-bottom: 16px; }
+    .badge { display: inline-block; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 20px;
+      padding: 4px 12px; font-size: 0.7rem; color: #e7ebf3; margin-right: 6px; margin-bottom: 6px; }
+    .badge.blue { color: #bcd8ff; border-color: rgba(120,180,255,.4); }
+    .badge.green { color: #b6f0c4; border-color: rgba(60,200,120,.4); }
+    .badge.orange { color: #ffcf9e; border-color: rgba(255,160,80,.4); }
+    .toc { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 14px; padding: 18px 22px; margin-bottom: 26px; box-shadow: 0 1px 3px rgba(16,16,16,0.04); }
+    .toc-title { font-size: 0.72rem; font-weight: 700; color: var(--stone); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 4px; }
+    .toc a { color: var(--slate); text-decoration: none; font-size: 0.8125rem; padding: 5px 10px; border-radius: 7px; transition: all 0.15s; }
+    .toc a:hover { color: var(--primary); background: var(--tint-lavender); }
+    section { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 16px; padding: 28px 32px; margin-bottom: 22px; scroll-margin-top: 20px; box-shadow: 0 1px 3px rgba(16,16,16,0.03); }
+    section h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; letter-spacing: -0.3px; color: var(--ink); }
+    section h2 .num { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 7px; color: #fff; font-size: 0.8125rem; font-weight: 800; background: var(--primary); border-radius: 8px; }
+    section h3 { font-size: 1.0625rem; font-weight: 700; color: var(--primary); margin-top: 24px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+    section h4 { font-size: 0.875rem; font-weight: 700; color: var(--slate); margin-top: 18px; margin-bottom: 6px; }
+    section p { margin-bottom: 10px; color: var(--charcoal); font-size: 0.9rem; }
+    section ul, section ol { padding-left: 22px; margin-bottom: 14px; color: var(--charcoal); font-size: 0.9rem; }
+    section li { margin-bottom: 6px; }
+    section strong { color: var(--ink); }
+    section code { font-family: 'SF Mono', Menlo, monospace; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 0.82rem; }
+    th { text-align: left; background: var(--surface); color: var(--ink); padding: 9px 12px; border: 1px solid var(--hairline); font-weight: 700; overflow-wrap: anywhere; }
+    td { padding: 9px 12px; border: 1px solid var(--hairline); color: var(--slate); vertical-align: top; overflow-wrap: anywhere; }
+    tr:hover td { background: #fbfbfa; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 12px 0 18px; }
+    .table-wrap table { margin: 0; }
+    pre { background: #0d1526; border: 1px solid #22304e; border-radius: 10px; padding: 16px 18px; overflow-x: auto; margin: 10px 0 14px; font-size: 0.76rem; line-height: 1.62; color: #d7deee; font-family: 'SF Mono', Menlo, monospace; }
+    pre .cm { color: #7f8db0; }
+    pre .kw { color: #ffcf9e; }
+    pre .st { color: #b6f0c4; }
+    p code, li code, td code { background: var(--code-bg); border: 1px solid var(--hairline); padding: 1px 5px; border-radius: 4px; font-size: 0.78rem; color: var(--orange); }
+    .fig { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 16px; margin: 16px 0; text-align: center; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .fig svg { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; }
+    .figcap { font-size: 0.72rem; color: var(--stone); margin-top: 8px; text-align: center; }
+    .fig .scroll-hint { display: none; font-size: 0.68rem; color: var(--primary); margin-bottom: 8px; font-weight: 700; }
+    .callout { border-left: 3px solid var(--primary); background: var(--tint-lavender); padding: 13px 16px; border-radius: 0 10px 10px 0; margin: 12px 0 16px; font-size: 0.86rem; color: var(--charcoal); }
+    .callout.tip { border-left-color: var(--green); background: var(--tint-mint); }
+    .callout.warn { border-left-color: var(--orange); background: var(--tint-yellow); }
+    .callout.info { border-left-color: var(--primary); background: var(--tint-lavender); }
+    .callout strong { color: var(--ink); }
+    .footer { text-align: center; color: var(--stone); font-size: 0.75rem; margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--hairline); }
+    .footer a { color: var(--primary); text-decoration: none; }
+    .related { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px 20px; margin: 12px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .related a { color: var(--primary); text-decoration: none; font-size: 0.875rem; padding: 11px 15px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--canvas); transition: all 0.15s; display: block; }
+    .related a:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(86,69,212,0.10); }
+    .related .rel-title { color: var(--ink); font-weight: 700; }
+    .related .rel-sub { color: var(--stone); font-size: 0.75rem; margin-top: 2px; }
+    @media (max-width: 640px) {
+      body { padding: 22px 12px 60px; }
+      .container { max-width: 100%; }
+      section { padding: 20px 15px; }
+      .hero { padding: 26px 18px; }
+      .hero h1 { font-size: 1.18rem; }
+      .hero .sub { font-size: 0.84rem; }
+      section h2 { font-size: 1.12rem; }
+      .related { grid-template-columns: 1fr; }
+      .toc-grid { grid-template-columns: 1fr 1fr; }
+      .hero::after { display: none; }
+      .font-adjuster { top: 8px; right: 8px; padding: 4px 6px; }
+      .font-adjuster button { width: 28px; height: 28px; font-size: 12px; }
+      table { font-size: 0.78rem; }
+      th, td { padding: 7px 9px; }
+      .fig { padding: 10px 8px; }
+      .fig svg { min-width: 560px; }
+      .fig .scroll-hint { display: block; }
+      .table-wrap table { min-width: 540px; }
+      .table-wrap::before { content: "\2190 \5DE6\53F3\6ED1\52D5\770B\5B8C\6574\8868\683C \2192"; display: block; font-size: 0.68rem; color: var(--primary); font-weight: 700; margin-bottom: 6px; }
+    }
+    @media (max-width: 380px) { .toc-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="font-adjuster" role="group" aria-label="字級調整">
+  <button id="fa-dec" title="字級變小 (-)" aria-label="字級變小">A−</button>
+  <span class="fa-label">字級</span>
+  <span class="fa-value" id="fa-value">100%</span>
+  <button id="fa-inc" title="字級變大 (+)" aria-label="字級變大">A+</button>
+  <button id="fa-reset" title="重設 (100%)" aria-label="重設字級" style="font-size:11px;">⟲</button>
+</div>
+
+<div class="container">
+
+  <a class="back-home" href="./index.html">← 回到 AI 學習總目錄</a>
+
+  <div class="hero">
+    <h1>🖊️ Unlimited SVG:把任何圖重畫成可編輯 SVG</h1>
+    <p class="sub">百度開源的多模態模型,能把<strong>任何點陣圖(照片/畫面)重畫成結構化、可再編輯的 SVG 向量圖</strong>——放大不失真、節點可改。難點在於:複雜圖的完整 SVG 常超過 <strong>1 萬個 token</strong>,大模型跑這種長序列既慢又貴。它基於 <strong>DeepSeek-OCR</strong>,兩端突破:輸入端 <strong>DeepEncoder</strong> 把 2048×2048 影像壓成僅 <strong>1024 個視覺 token</strong>、輸出端 <strong>MoE 每 token 只啟用約 0.5B 參數</strong>,於是能在一個<strong>可本機部署的小模型</strong>上穩定生成破萬 token 的複雜 SVG,不必靠昂貴的前沿 API。授權 MIT。</p>
+    <div><span class="badge blue">百度開源 · 基於 DeepSeek-OCR · MIT · 有 arXiv</span>
+      <span class="badge green">輸入 2048² → 1024 視覺 token · 輸出 MoE 每 token ~0.5B</span>
+      <span class="badge orange">可本機部署 · 支援破萬 token 複雜 SVG</span></div>
+  </div>
+
+  <nav class="toc">
+    <div class="toc-title">📑 目錄</div>
+    <div class="toc-grid">
+      <a href="#tldr">⓪ 一句話總結</a>
+      <a href="#why">① 為什麼圖轉 SVG 很難</a>
+      <a href="#how">② 兩端突破:壓前綴 + 稀疏算力</a>
+      <a href="#use">③ 怎麼跑 · 溫度調校</a>
+      <a href="#scope">④ 誠實邊界</a>
+      <a href="#notes">⑤ 重點 · 關聯 · 來源</a>
+    </div>
+  </nav>
+
+  <section id="tldr">
+    <h2><span class="num">⓪</span> 一句話總結</h2>
+    <p><strong>把一張照片或畫面「重畫」成向量圖(SVG),而不是傳統描邊工具那種硬描輪廓。</strong>Unlimited SVG 是一個多模態模型:看一張圖,直接輸出一份結構化、節點可編輯的 SVG——因為是向量,放大不會糊掉,事後還能改。它的本事在於能處理<strong>複雜</strong>的圖(完整 SVG 動輒破萬 token),而且跑在一個<strong>小到能本機部署</strong>的模型上。</p>
+    <div class="callout info"><strong>它在這份筆記裡的位置:</strong>放在站內「<strong>模型 / Agent 架構</strong>」這群,是本批六個趨勢專案裡唯一的「<strong>釋出的 AI 模型</strong>」(其餘多是工具/框架)。它和另一種「圖像生成」不同:這不是畫一張新圖,而是<strong>把既有圖轉成可編輯的向量表示</strong>——比較接近 OCR/結構化抽取的延伸(它確實是從 DeepSeek-OCR 長出來的)。影片說「百度開源、照片轉放大不失真可編輯 SVG、模型與碼皆開源」——<strong>與 README 相符</strong>。</div>
+    <p class="figcap" style="text-align:left">註:本週中文 GitHub 趨勢短片介紹的六個專案之一(影片稱 5 千多星)。這是 <code>baidu/Unlimited-SVG</code>,模型在 Hugging Face 與 ModelScope 上架,有 arXiv 技術報告(2612.24780)。</p>
+  </section>
+
+  <section id="why">
+    <h2><span class="num">①</span> 為什麼圖轉 SVG 很難</h2>
+    <p>一張稍微複雜的圖,它的完整 SVG 原始碼(一堆 <code>&lt;path&gt;</code> 座標與曲線)常常<strong>超過 1 萬個 token</strong>。這對大模型是個麻煩的「長上下文」場景:</p>
+    <ul>
+      <li>生成序列越長,速度越慢、成本越高,大模型很快變得<strong>慢且昂貴</strong>。</li>
+      <li>而且圖裡的小字、細線、精確座標都得保住,不能糊。</li>
+    </ul>
+    <p>所以過去要嘛用傳統描邊工具(只能處理簡單圖形、結果僵硬),要嘛呼叫昂貴的前沿 API(GPT-6.2 Astra、Claude Fable 5.2、Gemini 4 Argon 這類)硬跑長序列。Unlimited SVG 的目標就是:<strong>讓「複雜圖 → 完整可編輯 SVG」在一個小的、本機可跑的模型上也能即時完成</strong>。</p>
+  </section>
+
+  <section id="how">
+    <h2><span class="num">②</span> 兩端突破:壓前綴 + 稀疏算力</h2>
+    <p>它基於 <strong>DeepSeek-OCR</strong>,從輸入與輸出兩端同時打破瓶頸:</p>
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看完整圖 →</div>
+      <svg viewBox="0 0 720 210" role="img" aria-label="Unlimited SVG 的兩端突破:輸入端,一張 2048 乘 2048 的影像先經 ImageOps.pad 保持長寬比補到 2048 長邊、置中於灰色畫布,再由 DeepEncoder 壓縮成僅 1024 個視覺 token,同時保住小字、細線與精確座標,大幅縮短解碼前要吃的視覺前綴。輸出端,模型採用 MoE 混合專家架構,每個 token 只啟用約 0.5B 參數,屬稀疏算力。極小視覺前綴配上稀疏啟用,讓模型能穩定地持續生成遠超過 1 萬 token 的 SVG,最終輸出結構化、節點可編輯的向量圖。">
+        <defs><marker id="uv" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#8a93ad"/></marker></defs>
+        <g font-family="sans-serif">
+          <rect x="14" y="60" width="104" height="54" rx="9" fill="#f0eeec" stroke="#787671" stroke-width="1.2"/><text x="66" y="82" text-anchor="middle" font-size="8.4" font-weight="700" fill="#37352f">輸入影像</text><text x="66" y="97" text-anchor="middle" font-size="7" fill="#5d5b54">2048 × 2048</text>
+          <rect x="146" y="46" width="150" height="82" rx="10" fill="#dcecfa" stroke="#0075de" stroke-width="1.6"/><text x="221" y="68" text-anchor="middle" font-size="9" font-weight="800" fill="#005bb0">DeepEncoder(輸入端)</text><text x="221" y="86" text-anchor="middle" font-size="7.2" fill="#37352f">2048² → 僅 1024 視覺 token</text><text x="221" y="100" text-anchor="middle" font-size="7" fill="#5d5b54">保住小字/細線/精確座標</text><text x="221" y="114" text-anchor="middle" font-size="7" fill="#5d5b54">壓短「解碼前的視覺前綴」</text>
+          <rect x="324" y="46" width="160" height="82" rx="10" fill="#e6e0f5" stroke="#5645d4" stroke-width="1.6"/><text x="404" y="68" text-anchor="middle" font-size="9" font-weight="800" fill="#3a2a99">MoE 解碼(輸出端)</text><text x="404" y="86" text-anchor="middle" font-size="7.2" fill="#37352f">每 token 只啟用 ~0.5B 參數</text><text x="404" y="100" text-anchor="middle" font-size="7" fill="#5d5b54">稀疏算力 · 小模型可本機跑</text><text x="404" y="114" text-anchor="middle" font-size="7" fill="#5d5b54">撐住破萬 token 的生成</text>
+          <rect x="512" y="46" width="194" height="82" rx="10" fill="#d9f3e1" stroke="#1aae39" stroke-width="1.6"/><text x="609" y="70" text-anchor="middle" font-size="9" font-weight="800" fill="#137a29">結構化可編輯 SVG</text><text x="609" y="90" text-anchor="middle" font-size="7.2" fill="#37352f">放大不失真 · 節點可改</text><text x="609" y="106" text-anchor="middle" font-size="7" fill="#5d5b54">&lt;path&gt; / 座標 / 曲線</text>
+          <line x1="118" y1="87" x2="144" y2="87" stroke="#8a93ad" stroke-width="1.5" marker-end="url(#uv)"/>
+          <line x1="296" y1="87" x2="322" y2="87" stroke="#8a93ad" stroke-width="1.5" marker-end="url(#uv)"/>
+          <line x1="484" y1="87" x2="510" y2="87" stroke="#8a93ad" stroke-width="1.5" marker-end="url(#uv)"/>
+          <text x="360" y="22" text-anchor="middle" font-size="8.6" font-weight="800" fill="#37352f">「極小視覺前綴」× 「稀疏啟用」= 複雜 SVG 轉換在小模型上也可行</text>
+          <text x="360" y="150" text-anchor="middle" font-size="7.6" fill="#787671">對照:過去得靠 GPT-6.2 Astra / Claude Fable 5.2 / Gemini 4 Argon 等昂貴前沿 API 硬跑長序列</text>
+          <text x="360" y="168" text-anchor="middle" font-size="7.6" fill="#787671">輸入前處理:ImageOps.pad 保持長寬比補到 2048 長邊、置中於灰底,透明像素先合成到白底</text>
+        </g>
+      </svg>
+      <div class="figcap">▲ 核心公式:<strong>輸入端把影像壓成極短的視覺前綴(1024 token)</strong> + <strong>輸出端用 MoE 讓每 token 只花 ~0.5B 算力</strong>,兩者相乘,就讓「破萬 token 的複雜 SVG」能在一個可本機部署的小模型上即時生成。</div>
+    </div>
+  </section>
+
+  <section id="use">
+    <h2><span class="num">③</span> 怎麼跑 · 溫度調校</h2>
+    <ul>
+      <li><strong>環境</strong>:在 x86-64 Linux、用 <code>uv</code>、相容的 NVIDIA 驅動、一張支援 BF16 的空閒 GPU 上,從 repo 根目錄跑;模型用 Hugging Face 的 <code>baidu/Unlimited-SVG</code>(支援 2048×2048 全域推論)。</li>
+      <li><strong>兩種後端</strong>:Transformers(附 <code>infer_hf.py</code> 範例)與 vLLM(<code>vllm serve</code>,<code>--max-model-len 32768</code>);另有 ModelScope 鏡像與 Hugging Face Spaces 線上 demo。</li>
+      <li><strong>溫度要看圖種</strong>:CAD/圖表/示意圖等需要精確幾何與文字的,用<strong>低溫(0–0.3)</strong>保座標;自然場景/照片用<strong>高溫(0.5–0.8)</strong>避免重複迴圈、讓筆觸更多樣。預設走貪婪(deterministic)。</li>
+    </ul>
+    <pre><span class="cm"># vLLM 服務(節錄)</span>
+vllm serve baidu/Unlimited-SVG --served-model-name Unlimited-SVG \
+  --trust-remote-code --limit-mm-per-prompt '{"image":1}' \
+  --max-model-len 32768 --max-num-seqs 1</pre>
+  </section>
+
+  <section id="scope">
+    <h2><span class="num">④</span> 誠實邊界</h2>
+    <ul>
+      <li><strong>要 GPU</strong>:需 x86-64 Linux + 支援 BF16 的 NVIDIA GPU;雖是「小模型」,但不是在一般筆電 CPU 上就能即時跑的那種「小」。</li>
+      <li><strong>是重畫、不是像素級複製</strong>:它用模型「理解並重新描繪」,自然場景高溫時筆觸會更自由;對需要逐像素精確的場合要用低溫並自行校驗。</li>
+      <li><strong>效果數據</strong>:品質/速度主張見其 arXiv 技術報告,屬官方自報,未經第三方複驗;星數變動不引用。</li>
+      <li><strong>授權</strong>:程式碼與模型皆開源,<strong>授權 MIT</strong>(Copyright 2026 Baidu);模型另上架 Hugging Face / ModelScope。</li>
+    </ul>
+  </section>
+
+  <section id="notes">
+    <h2><span class="num">⑤</span> 重點 · 關聯 · 來源</h2>
+    <ul>
+      <li><strong>一句話</strong>:百度開源、基於 DeepSeek-OCR 的多模態模型,把任何點陣圖重畫成結構化可編輯的 SVG;靠「輸入壓成 1024 視覺 token + MoE 每 token ~0.5B」兩端突破,讓破萬 token 的複雜 SVG 能在可本機部署的小模型上生成。</li>
+      <li><strong>最大賣點</strong>:用小模型 + 本機部署做到過去得靠昂貴前沿 API 的複雜圖向量化;輸出可編輯、放大不失真。</li>
+      <li><strong>要留意</strong>:需 BF16 GPU、是重畫非像素複製、數據自報。</li>
+    </ul>
+    <div class="related">
+      <a href="./sculta-3d-engine.html"><span class="rel-title">Sculta</span><span class="rel-sub">同批趨勢:另一個把輸出匯成向量/幾何的 AI 工具(也能出 SVG)</span></a>
+      <a href="./pdf-inspector.html"><span class="rel-title">pdf-inspector</span><span class="rel-sub">同屬「把視覺文件結構化抽取」的路線</span></a>
+      <a href="./crucible-ai-3d-engine.html"><span class="rel-title">Crucible</span><span class="rel-sub">同屬 AI × 向量/幾何視覺的生成工具</span></a>
+      <a href="./machine-skill.html"><span class="rel-title">Machine Skill</span><span class="rel-sub">同屬「AI 產出可縮放向量/結構化視覺」的作品</span></a>
+    </div>
+    <p class="figcap" style="text-align:left">來源:<code>github.com/baidu/Unlimited-SVG</code> README + arXiv 2612.24780(基於 DeepSeek-OCR、DeepEncoder 2048²→1024 視覺 token、MoE ~0.5B 每 token、>10k token 生成、Transformers/vLLM 跑法、溫度調校、HF/ModelScope 上架、MIT)。本頁為該 README 的繁體中文整理;效能主張為官方自報。</p>
+  </section>
+
+
+  <div class="footer">
+    <p>JustKM · AI 學習總目錄 · <a href="./index.html">← 回到 learn</a></p>
+  </div>
+
+</div>
+
+<script>
+  (function() {
+    const KEY = 'justkm-font-scale';
+    const STEP = 0.1, MIN = 0.7, MAX = 1.6, DEFAULT = 1.0;
+    const root = document.documentElement;
+    const valEl = document.getElementById('fa-value');
+    function apply(scale) {
+      scale = Math.max(MIN, Math.min(MAX, scale));
+      scale = Math.round(scale * 100) / 100;
+      root.style.setProperty('--font-scale', scale);
+      valEl.textContent = Math.round(scale * 100) + '%';
+      try { localStorage.setItem(KEY, scale); } catch(e) {}
+    }
+    let saved = DEFAULT;
+    try { const v = localStorage.getItem(KEY); if (v) saved = parseFloat(v) || DEFAULT; } catch(e) {}
+    apply(saved);
+    document.getElementById('fa-dec').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); });
+    document.getElementById('fa-inc').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); });
+    document.getElementById('fa-reset').addEventListener('click', () => apply(DEFAULT));
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === '+' || e.key === '=')) { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '-') { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '0') { e.preventDefault(); apply(DEFAULT); }
+    });
+  })();
+</script>
+
+</body>
+</html>

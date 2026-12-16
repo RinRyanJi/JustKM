@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Rust Anything:把舊程式漸進改寫成 Rust 的「行為對照」安全網 · JustKM</title>
+  <style>
+    :root {
+      --canvas: #ffffff; --page: #fafaf9; --surface: #f6f5f4;
+      --ink: #1a1a1a; --charcoal: #37352f; --slate: #5d5b54; --steel: #787671; --stone: #a4a097; --muted: #bbb8b1;
+      --hairline: #e5e3df; --hairline-soft: #ede9e4; --hairline-strong: #c8c4be;
+      --primary: #5645d4; --primary-deep: #3a2a99; --on-primary: #ffffff;
+      --navy: #0a1530; --navy-mid: #1a2a52;
+      --link: #0075de;
+      --orange: #dd5b00; --pink: #ff64c8; --purple: #7b3ff2; --teal: #2a9d99; --green: #1aae39; --error: #e03131;
+      --tint-peach: #ffe8d4; --tint-rose: #fde0ec; --tint-mint: #d9f3e1; --tint-lavender: #e6e0f5; --tint-sky: #dcecfa; --tint-yellow: #fef7d6; --tint-gray: #f0eeec;
+      --code-bg: #f6f5f4;
+      --font-scale: 1;
+    }
+    html { font-size: calc(16px * var(--font-scale)); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: "Inter", -apple-system, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      background: var(--page); color: var(--charcoal); line-height: 1.75; min-height: 100vh; padding: 40px 20px 80px; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 980px; margin: 0 auto; }
+    .font-adjuster { position: fixed; top: 16px; right: 16px; z-index: 999; background: var(--canvas); border: 1px solid var(--hairline);
+      border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 4px; box-shadow: 0 4px 14px rgba(16,16,16,0.08); }
+    .font-adjuster button { background: #fff; border: 1px solid var(--hairline); color: var(--charcoal); width: 32px; height: 32px;
+      border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+    .font-adjuster button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .font-adjuster .fa-label { font-size: 0.6875rem; color: var(--stone); margin: 0 4px; letter-spacing: 0.5px; }
+    .font-adjuster .fa-value { font-size: 0.6875rem; color: var(--primary); font-weight: 700; min-width: 36px; text-align: center; font-family: 'SF Mono', monospace; }
+    .back-home { display: inline-block; margin-bottom: 20px; color: var(--primary); text-decoration: none; font-size: 0.875rem;
+      padding: 6px 14px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+    .back-home:hover { border-color: var(--primary); }
+    .hero { background: var(--navy); border-radius: 18px; padding: 40px 36px; margin-bottom: 26px; position: relative; overflow: hidden; box-shadow: 0 12px 30px rgba(10,21,48,0.16); }
+    .hero::after { content: ''; position: absolute; top: 22px; right: 30px; width: 130px; height: 60px;
+      background-image: radial-gradient(circle, #b34a1a 6px, transparent 7px), radial-gradient(circle, #dd5b00 6px, transparent 7px), radial-gradient(circle, #2a9d99 6px, transparent 7px), radial-gradient(circle, #f5d75e 6px, transparent 7px);
+      background-position: 0 0, 34px 18px, 68px 2px, 100px 22px; background-repeat: no-repeat; opacity: .9; }
+    .hero h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.6px; margin-bottom: 8px; color: #fff; line-height: 1.3; }
+    .hero .sub { color: #b9c2d6; font-size: 0.9375rem; margin-bottom: 16px; }
+    .badge { display: inline-block; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 20px;
+      padding: 4px 12px; font-size: 0.7rem; color: #e7ebf3; margin-right: 6px; margin-bottom: 6px; }
+    .badge.blue { color: #bcd8ff; border-color: rgba(120,180,255,.4); }
+    .badge.green { color: #b6f0c4; border-color: rgba(60,200,120,.4); }
+    .badge.orange { color: #ffcf9e; border-color: rgba(255,160,80,.4); }
+    .toc { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 14px; padding: 18px 22px; margin-bottom: 26px; box-shadow: 0 1px 3px rgba(16,16,16,0.04); }
+    .toc-title { font-size: 0.72rem; font-weight: 700; color: var(--stone); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 4px; }
+    .toc a { color: var(--slate); text-decoration: none; font-size: 0.8125rem; padding: 5px 10px; border-radius: 7px; transition: all 0.15s; }
+    .toc a:hover { color: var(--primary); background: var(--tint-lavender); }
+    section { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 16px; padding: 28px 32px; margin-bottom: 22px; scroll-margin-top: 20px; box-shadow: 0 1px 3px rgba(16,16,16,0.03); }
+    section h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; letter-spacing: -0.3px; color: var(--ink); }
+    section h2 .num { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 7px; color: #fff; font-size: 0.8125rem; font-weight: 800; background: var(--primary); border-radius: 8px; }
+    section h3 { font-size: 1.0625rem; font-weight: 700; color: var(--primary); margin-top: 24px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+    section h4 { font-size: 0.875rem; font-weight: 700; color: var(--slate); margin-top: 18px; margin-bottom: 6px; }
+    section p { margin-bottom: 10px; color: var(--charcoal); font-size: 0.9rem; }
+    section ul, section ol { padding-left: 22px; margin-bottom: 14px; color: var(--charcoal); font-size: 0.9rem; }
+    section li { margin-bottom: 6px; }
+    section strong { color: var(--ink); }
+    section code { font-family: 'SF Mono', Menlo, monospace; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 0.82rem; }
+    th { text-align: left; background: var(--surface); color: var(--ink); padding: 9px 12px; border: 1px solid var(--hairline); font-weight: 700; overflow-wrap: anywhere; }
+    td { padding: 9px 12px; border: 1px solid var(--hairline); color: var(--slate); vertical-align: top; overflow-wrap: anywhere; }
+    tr:hover td { background: #fbfbfa; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 12px 0 18px; }
+    .table-wrap table { margin: 0; }
+    pre { background: #0d1526; border: 1px solid #22304e; border-radius: 10px; padding: 16px 18px; overflow-x: auto; margin: 10px 0 14px; font-size: 0.76rem; line-height: 1.62; color: #d7deee; font-family: 'SF Mono', Menlo, monospace; }
+    pre .cm { color: #7f8db0; }
+    pre .kw { color: #ffcf9e; }
+    pre .st { color: #b6f0c4; }
+    p code, li code, td code { background: var(--code-bg); border: 1px solid var(--hairline); padding: 1px 5px; border-radius: 4px; font-size: 0.78rem; color: var(--orange); }
+    .fig { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 16px; margin: 16px 0; text-align: center; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .fig svg { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; }
+    .figcap { font-size: 0.72rem; color: var(--stone); margin-top: 8px; text-align: center; }
+    .fig .scroll-hint { display: none; font-size: 0.68rem; color: var(--primary); margin-bottom: 8px; font-weight: 700; }
+    .callout { border-left: 3px solid var(--primary); background: var(--tint-lavender); padding: 13px 16px; border-radius: 0 10px 10px 0; margin: 12px 0 16px; font-size: 0.86rem; color: var(--charcoal); }
+    .callout.tip { border-left-color: var(--green); background: var(--tint-mint); }
+    .callout.warn { border-left-color: var(--orange); background: var(--tint-yellow); }
+    .callout.info { border-left-color: var(--primary); background: var(--tint-lavender); }
+    .callout strong { color: var(--ink); }
+    .footer { text-align: center; color: var(--stone); font-size: 0.75rem; margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--hairline); }
+    .footer a { color: var(--primary); text-decoration: none; }
+    .related { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px 20px; margin: 12px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .related a { color: var(--primary); text-decoration: none; font-size: 0.875rem; padding: 11px 15px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--canvas); transition: all 0.15s; display: block; }
+    .related a:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(86,69,212,0.10); }
+    .related .rel-title { color: var(--ink); font-weight: 700; }
+    .related .rel-sub { color: var(--stone); font-size: 0.75rem; margin-top: 2px; }
+    @media (max-width: 640px) {
+      body { padding: 22px 12px 60px; }
+      .container { max-width: 100%; }
+      section { padding: 20px 15px; }
+      .hero { padding: 26px 18px; }
+      .hero h1 { font-size: 1.18rem; }
+      .hero .sub { font-size: 0.84rem; }
+      section h2 { font-size: 1.12rem; }
+      .related { grid-template-columns: 1fr; }
+      .toc-grid { grid-template-columns: 1fr 1fr; }
+      .hero::after { display: none; }
+      .font-adjuster { top: 8px; right: 8px; padding: 4px 6px; }
+      .font-adjuster button { width: 28px; height: 28px; font-size: 12px; }
+      table { font-size: 0.78rem; }
+      th, td { padding: 7px 9px; }
+      .fig { padding: 10px 8px; }
+      .fig svg { min-width: 560px; }
+      .fig .scroll-hint { display: block; }
+      .table-wrap table { min-width: 540px; }
+      .table-wrap::before { content: "\2190 \5DE6\53F3\6ED1\52D5\770B\5B8C\6574\8868\683C \2192"; display: block; font-size: 0.68rem; color: var(--primary); font-weight: 700; margin-bottom: 6px; }
+    }
+    @media (max-width: 380px) { .toc-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="font-adjuster" role="group" aria-label="字級調整">
+  <button id="fa-dec" title="字級變小 (-)" aria-label="字級變小">A−</button>
+  <span class="fa-label">字級</span>
+  <span class="fa-value" id="fa-value">100%</span>
+  <button id="fa-inc" title="字級變大 (+)" aria-label="字級變大">A+</button>
+  <button id="fa-reset" title="重設 (100%)" aria-label="重設字級" style="font-size:11px;">⟲</button>
+</div>
+
+<div class="container">
+
+  <a class="back-home" href="./index.html">← 回到 AI 學習總目錄</a>
+
+  <div class="hero">
+    <h1>🦀 Rust Anything:漸進改寫成 Rust 的行為對照安全網</h1>
+    <p class="sub">把一段舊程式(TypeScript / Python / Go… )改寫成 Rust 時,最難的不是寫 Rust,而是<strong>怎麼確定改完行為沒變</strong>。Rust Anything 的作法:<strong>錄下原程式對一批輸入的行為 → 用同一批輸入重放你的 Rust 版 → 逐項 diff → 過 gate 才算數</strong>。全程<strong>本機執行、無帳號、無遙測</strong>。它還能架一道「Rust 前門」,沒改完的路徑<strong>自動回退原程式</strong>,讓遷移可以一塊一塊來。授權 MIT。</p>
+    <div><span class="badge orange">record → replay → diff → gate(行為對照)</span>
+      <span class="badge green">本機 · 無帳號 · 無遙測 · MIT</span>
+      <span class="badge blue">Rust 前門 + 回退原程式(漸進遷移)</span></div>
+  </div>
+
+  <nav class="toc">
+    <div class="toc-title">📑 目錄</div>
+    <div class="toc-grid">
+      <a href="#tldr">⓪ 一句話總結</a>
+      <a href="#problem">① 遷移真正難的地方</a>
+      <a href="#loop">② record→replay→diff→gate 迴圈</a>
+      <a href="#frontdoor">③ Rust 前門與回退原程式</a>
+      <a href="#results">④ 實測:Prettier/ESLint/…</a>
+      <a href="#use">⑤ 怎麼用 · 指令 · 沙盒</a>
+      <a href="#scope">⑥ 誠實邊界</a>
+      <a href="#notes">⑦ 重點 · 關聯 · 來源</a>
+    </div>
+  </nav>
+
+  <section id="tldr">
+    <h2><span class="num">⓪</span> 一句話總結</h2>
+    <p><strong>Rust Anything 不替你寫 Rust——寫 Rust 的是你的 coding agent;它是那張「改完行為沒變」的安全網。</strong>作法很像迴歸測試,但自動化程度更高:先對原程式<strong>錄製</strong>一批輸入→輸出(recording),你(或代理)把某個單元改寫成 Rust 後,它用<strong>同一份錄製</strong>重放你的 Rust 版,逐項比對差異,並用 <code>gate</code> 把「行為一致 + 建置品質 + 測試」一起過關才算數。</p>
+    <div class="callout info"><strong>它在這份筆記裡的位置:</strong>屬於站內「<strong>系統級 / Rust 工程</strong>」這一群(和 <a href="./nvdriver.html" style="color:var(--link)">nvdriver</a>、<a href="./pdf-inspector.html" style="color:var(--link)">pdf-inspector</a> 相鄰)。它也呼應站內的 AI coding agent 主題:這是「<strong>讓 AI 代理敢大膽改寫、但不會偷偷改壞</strong>」的那道驗證閘門。影片把它講成「漸進改寫工具」——後半「每步與原程式逐項比對」完全正確,但要補一句:<strong>改寫的動作是代理做的,Rust Anything 做的是錄製/重放/比對/把關</strong>。</div>
+    <p class="figcap" style="text-align:left">註:本週中文 GitHub 趨勢短片介紹的六個專案之一(影片稱約 1.7 萬星)。星數會變動、本頁不引用;內容以官方 README 為準。</p>
+  </section>
+
+  <section id="problem">
+    <h2><span class="num">①</span> 遷移真正難的地方</h2>
+    <p>README 用一個極小的例子點出重點。一個 TypeScript 函式判斷字串含不含 <code>@</code>,第一版 Rust 寫成 <code>starts_with('@')</code>:它能編譯、也正確拒絕 <code>"plain"</code>,但<strong>漏掉 <code>"a@b"</code></strong>。</p>
+    <pre><span class="cm">// 第一版(錯):只看開頭</span>
+Ok(text.starts_with('@'))   <span class="cm">// hasAt("a@b") 期望 true,實得 false</span>
+<span class="cm">// 改一行,重放同一份錄製</span>
+Ok(text.contains('@'))      <span class="cm">// 2/2 通過,held-out 50 新 + 50 擾動輸入全對 → Gate passed</span></pre>
+    <div class="callout warn"><strong>關鍵洞見:</strong>這兩個呼叫其實<strong>覆蓋了原函式的每一行</strong>——行覆蓋率 100% 也抓不到這個 bug。遷移難的從來不是「跑過測試」,而是<strong>決定哪些行為必須保持一致,以及挑出會抓到變化的輸入</strong>。Rust Anything 就專攻這件事:自己補打 held-out 與擾動輸入,而不是只信你手寫的那幾個 case。</div>
+  </section>
+
+  <section id="loop">
+    <h2><span class="num">②</span> record→replay→diff→gate 迴圈</h2>
+    <p>對單一單元,工作流固定是這條環:</p>
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看完整圖 →</div>
+      <svg viewBox="0 0 720 250" role="img" aria-label="Rust Anything 迴圈:analyze 先掃專案、依執行期依賴排出候選單元;bridge 建立 Rust crate 與綁定;record 對原程式錄製一批輸入到輸出;由 coding agent 實作 src/port.rs;build 編譯;diff 用同一份錄製重放 Rust 版並逐項比對;gate 把行為一致、建置品質、測試一起過關,並額外丟 held-out 與擾動輸入;沒過就回到實作再改。bench 量跨語言邊界的實際效益。整個過程本機執行、無帳號無遙測。">
+        <defs><marker id="rr" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#8a93ad"/></marker></defs>
+        <g font-family="sans-serif">
+          <rect x="18" y="26" width="120" height="44" rx="9" fill="#dcecfa" stroke="#0075de" stroke-width="1.3"/>
+          <text x="78" y="44" text-anchor="middle" font-size="8.4" font-weight="700" fill="#005bb0">analyze</text>
+          <text x="78" y="59" text-anchor="middle" font-size="6.8" fill="#5d5b54">掃專案 · 排候選單元</text>
+          <rect x="162" y="26" width="120" height="44" rx="9" fill="#dcecfa" stroke="#0075de" stroke-width="1.3"/>
+          <text x="222" y="44" text-anchor="middle" font-size="8.4" font-weight="700" fill="#005bb0">bridge</text>
+          <text x="222" y="59" text-anchor="middle" font-size="6.8" fill="#5d5b54">建 Rust crate + 綁定</text>
+          <rect x="306" y="26" width="120" height="44" rx="9" fill="#fef7d6" stroke="#dd5b00" stroke-width="1.5"/>
+          <text x="366" y="44" text-anchor="middle" font-size="8.4" font-weight="800" fill="#b34700">record</text>
+          <text x="366" y="59" text-anchor="middle" font-size="6.8" fill="#37352f">錄原程式 輸入→輸出</text>
+          <rect x="450" y="26" width="130" height="44" rx="9" fill="#e6e0f5" stroke="#5645d4" stroke-width="1.5"/>
+          <text x="515" y="44" text-anchor="middle" font-size="8.4" font-weight="800" fill="#3a2a99">coding agent</text>
+          <text x="515" y="59" text-anchor="middle" font-size="6.8" fill="#5d5b54">實作 src/port.rs</text>
+          <line x1="138" y1="48" x2="160" y2="48" stroke="#8a93ad" stroke-width="1.4" marker-end="url(#rr)"/>
+          <line x1="282" y1="48" x2="304" y2="48" stroke="#8a93ad" stroke-width="1.4" marker-end="url(#rr)"/>
+          <line x1="426" y1="48" x2="448" y2="48" stroke="#8a93ad" stroke-width="1.4" marker-end="url(#rr)"/>
+          <rect x="450" y="110" width="130" height="44" rx="9" fill="#f0eeec" stroke="#787671" stroke-width="1.2"/>
+          <text x="515" y="128" text-anchor="middle" font-size="8.4" font-weight="700" fill="#37352f">build</text>
+          <text x="515" y="143" text-anchor="middle" font-size="6.8" fill="#5d5b54">編譯 Rust 版</text>
+          <rect x="306" y="110" width="120" height="44" rx="9" fill="#fef7d6" stroke="#dd5b00" stroke-width="1.5"/>
+          <text x="366" y="128" text-anchor="middle" font-size="8.4" font-weight="800" fill="#b34700">diff</text>
+          <text x="366" y="143" text-anchor="middle" font-size="6.8" fill="#37352f">同份錄製重放 · 逐項比</text>
+          <rect x="150" y="104" width="130" height="56" rx="10" fill="#d9f3e1" stroke="#1aae39" stroke-width="1.7"/>
+          <text x="215" y="124" text-anchor="middle" font-size="8.8" font-weight="800" fill="#137a29">gate</text>
+          <text x="215" y="138" text-anchor="middle" font-size="6.6" fill="#37352f">行為 + 建置 + 測試</text>
+          <text x="215" y="150" text-anchor="middle" font-size="6.6" fill="#37352f">+ held-out / 擾動輸入</text>
+          <line x1="515" y1="70" x2="515" y2="108" stroke="#8a93ad" stroke-width="1.4" marker-end="url(#rr)"/>
+          <line x1="450" y1="132" x2="428" y2="132" stroke="#8a93ad" stroke-width="1.4" marker-end="url(#rr)"/>
+          <line x1="306" y1="132" x2="282" y2="132" stroke="#8a93ad" stroke-width="1.4" marker-end="url(#rr)"/>
+          <path d="M215 160 C 215 200, 420 205, 500 72" fill="none" stroke="#e03131" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#rr)"/>
+          <text x="250" y="196" font-size="7" fill="#c21d1d">沒過 → 回去改 src/port.rs 再 diff(紅燈不放行)</text>
+          <rect x="18" y="104" width="112" height="56" rx="9" fill="#f6f5f4" stroke="#787671" stroke-width="1.1"/>
+          <text x="74" y="126" text-anchor="middle" font-size="8" font-weight="700" fill="#37352f">bench</text>
+          <text x="74" y="140" text-anchor="middle" font-size="6.6" fill="#5d5b54">量跨語言邊界</text>
+          <text x="74" y="151" text-anchor="middle" font-size="6.6" fill="#5d5b54">是否真的變快</text>
+          <line x1="150" y1="132" x2="131" y2="132" stroke="#8a93ad" stroke-width="1.2" marker-end="url(#rr)"/>
+          <text x="360" y="232" text-anchor="middle" font-size="7.6" fill="#787671">全程本機 · 無帳號 · 無遙測;gate 綠燈才代表這個單元可以切到 Rust</text>
+        </g>
+      </svg>
+      <div class="figcap">▲ 重點是 <strong>diff / gate 用的是「同一份錄製」</strong>:原程式跑過什麼、Rust 版就得重現什麼。<code>next</code> 幫你找「還缺哪些輸入」、<code>confidence</code> 報目前證據強度——因為 100% 行覆蓋也可能漏 bug。</div>
+    </div>
+  </section>
+
+  <section id="frontdoor">
+    <h2><span class="num">③</span> Rust 前門與回退原程式</h2>
+    <p>漸進遷移的關鍵機制:它可以架一道「<strong>Rust 前門(front door)</strong>」——請求先進 Rust 版,<strong>還沒改好或遇到沒把握的輸入,就把這筆請求送回原程式</strong>。README 的 Results 裡有一欄「Rust only」,就是扣掉這種回退後、純靠 Rust 完成的比例。</p>
+    <ul>
+      <li>這讓你能<strong>一塊一塊搬</strong>:先切低風險路徑到 Rust,其餘自動回退,不必一次全改、也不必停機。</li>
+      <li>「match」的定義很嚴:要重現原程式的 <strong>stdout / stderr / 回傳值 / exit code</strong>,連「原程式會丟的錯誤」都要一併重現(例如 json-server 的 145 筆錄製錯誤、其中 35 筆 HTTP 500)。</li>
+    </ul>
+  </section>
+
+  <section id="results">
+    <h2><span class="num">④</span> 實測:Prettier / ESLint / …</h2>
+    <p>README 附了真實專案的對照(皆為專案自報):</p>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>專案</th><th>錄製命中</th><th>純 Rust 完成</th><th>回退原程式</th></tr></thead>
+      <tbody>
+        <tr><td>Prettier</td><td>17,224 / 17,224</td><td>15,861(92.1%)</td><td>1,363(7.9%)· 輸出位元組完全相同</td></tr>
+        <tr><td>ESLint</td><td>10,585 / 10,585</td><td>10,204(96.4%)</td><td>381(3.6%)· stdout/stderr/exit code 都對</td></tr>
+        <tr><td>json-server</td><td>514 / 514</td><td>514(100%)</td><td>0 · 全程不需 Node</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>速度看工作負載:Prettier CLI 對 59 個檔 0.20s vs 3.63s(約 <strong>18×</strong>,多半來自省掉 Node 啟動);Fuse.js 模糊搜尋全核約 <strong>32×</strong>。但 README 也誠實列出<strong>變慢的案例</strong>——Maskito 的電話樣式 0.52×、<code>parseDate</code> 0.72× 都比 JS 慢。</p>
+    <div class="callout tip"><strong>為什麼可信一點:</strong>它連「某些路徑改成 Rust 反而慢」都照列,並提供 <code>bench</code> 讓你自己量跨語言邊界的成本。對小函式,<strong>批次呼叫</strong>往往比單次加速更關鍵。</div>
+  </section>
+
+  <section id="use">
+    <h2><span class="num">⑤</span> 怎麼用 · 指令 · 沙盒</h2>
+    <pre>cargo install rust-anything
+rust-anything doctor      <span class="cm"># 檢查工具鏈</span>
+rust-anything analyze .   <span class="cm"># 不動你的碼、不用模型,排出候選單元與風險</span>
+rust-anything setup       <span class="cm"># 接上你的 coding agent</span>
+rust-anything go --agent codex -- node bench.mjs  <span class="cm"># 跑完整遷移迴圈</span></pre>
+    <ul>
+      <li><strong>單元層指令</strong>:<code>bridge</code> → <code>record</code> → 實作 <code>src/port.rs</code> → <code>build</code> → <code>diff</code> → <code>gate</code>;另有 <code>next</code>(下一步)、<code>confidence</code>(證據強度)、<code>bench</code>(效益)、<code>obligations</code>。</li>
+      <li><strong>安裝管道</strong>:crates.io / npm / Homebrew / Scoop / Debian / Nix 都有。</li>
+      <li><strong>隔離</strong>:在沙盒裡跑未知碼——macOS 用 <code>sandbox-exec</code>、Linux 用 <code>bubblewrap</code>;全程本機,不送雲、無帳號、無遙測。</li>
+      <li><strong>多語言</strong>:原程式支援 TypeScript / JavaScript / Python / Go 等多種(以錄製行為為介面,所以語言面向較廣)。</li>
+    </ul>
+  </section>
+
+  <section id="scope">
+    <h2><span class="num">⑥</span> 誠實邊界</h2>
+    <ul>
+      <li><strong>它驗證、不保證</strong>:README 明說「<strong>沒測到的輸入仍可能表現不同</strong>」。gate 綠燈是「在選定規則與這批輸入下通過」,不是形式證明。</li>
+      <li><strong>改寫者是代理不是它</strong>:Rust 由你的 coding agent(如 codex)產出,品質仍取決於代理;Rust Anything 負責的是對照與把關。</li>
+      <li><strong>效益不保證</strong>:有些路徑改成 Rust 反而慢(README 自列),搬之前先 <code>bench</code>。</li>
+      <li><strong>數字自報</strong>:上面各專案命中率/加速為 README 數據,未經第三方複驗;星數變動不引用。README 另特別聲明「<strong>本專案沒有、也永遠不會有任何加密貨幣代幣</strong>」,盜用其名的代幣與作者無關。</li>
+    </ul>
+  </section>
+
+  <section id="notes">
+    <h2><span class="num">⑦</span> 重點 · 關聯 · 來源</h2>
+    <ul>
+      <li><strong>一句話</strong>:給 AI 代理驅動的 Rust 遷移,補上「錄製→重放→逐項比對→閘門」的安全網,外加能回退原程式的前門,讓你一塊一塊安全地搬。</li>
+      <li><strong>最大賣點</strong>:自己補 held-out/擾動輸入去抓「行覆蓋 100% 也漏掉」的行為差異;嚴格比對 stdout/stderr/回傳/exit code,連錯誤都要重現。</li>
+      <li><strong>要留意</strong>:只驗證不證明、效益視負載、改寫品質看代理。</li>
+    </ul>
+    <div class="related">
+      <a href="./nvdriver.html"><span class="rel-title">nvdriver</span><span class="rel-sub">同群:用 Rust 從零寫的系統級專案,強調核心衛生與驗證</span></a>
+      <a href="./pdf-inspector.html"><span class="rel-title">pdf-inspector</span><span class="rel-sub">同群:Rust 系統工具路線</span></a>
+      <a href="./ai-coding-agent-power-techniques.html"><span class="rel-title">AI Coding Agent 技巧</span><span class="rel-sub">讓代理敢大膽改碼——這裡補上「不會偷偷改壞」的那道閘門</span></a>
+      <a href="./sop-md.html"><span class="rel-title">SOP.md</span><span class="rel-sub">同理念:用可驗證的契約約束代理的長流程</span></a>
+    </div>
+    <p class="figcap" style="text-align:left">來源:<code>github.com/erkamyaman/rust-anything</code> README(授權 MIT、crates.io/npm、record/diff/gate 工作流、Prettier/ESLint/json-server 等實測、sandbox-exec/bubblewrap 隔離、「無加密代幣」聲明)。本頁為該 README 的繁體中文整理;效能/命中數字為專案自報。</p>
+  </section>
+
+
+  <div class="footer">
+    <p>JustKM · AI 學習總目錄 · <a href="./index.html">← 回到 learn</a></p>
+  </div>
+
+</div>
+
+<script>
+  (function() {
+    const KEY = 'justkm-font-scale';
+    const STEP = 0.1, MIN = 0.7, MAX = 1.6, DEFAULT = 1.0;
+    const root = document.documentElement;
+    const valEl = document.getElementById('fa-value');
+    function apply(scale) {
+      scale = Math.max(MIN, Math.min(MAX, scale));
+      scale = Math.round(scale * 100) / 100;
+      root.style.setProperty('--font-scale', scale);
+      valEl.textContent = Math.round(scale * 100) + '%';
+      try { localStorage.setItem(KEY, scale); } catch(e) {}
+    }
+    let saved = DEFAULT;
+    try { const v = localStorage.getItem(KEY); if (v) saved = parseFloat(v) || DEFAULT; } catch(e) {}
+    apply(saved);
+    document.getElementById('fa-dec').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); });
+    document.getElementById('fa-inc').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); });
+    document.getElementById('fa-reset').addEventListener('click', () => apply(DEFAULT));
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === '+' || e.key === '=')) { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '-') { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '0') { e.preventDefault(); apply(DEFAULT); }
+    });
+  })();
+</script>
+
+</body>
+</html>

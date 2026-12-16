@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>BatteryHub:Windows 工作列直接看無線裝置電量(免廠商軟體) · JustKM</title>
+  <style>
+    :root {
+      --canvas: #ffffff; --page: #fafaf9; --surface: #f6f5f4;
+      --ink: #1a1a1a; --charcoal: #37352f; --slate: #5d5b54; --steel: #787671; --stone: #a4a097; --muted: #bbb8b1;
+      --hairline: #e5e3df; --hairline-soft: #ede9e4; --hairline-strong: #c8c4be;
+      --primary: #5645d4; --primary-deep: #3a2a99; --on-primary: #ffffff;
+      --navy: #0a1530; --navy-mid: #1a2a52;
+      --link: #0075de;
+      --orange: #dd5b00; --pink: #ff64c8; --purple: #7b3ff2; --teal: #2a9d99; --green: #1aae39; --error: #e03131;
+      --tint-peach: #ffe8d4; --tint-rose: #fde0ec; --tint-mint: #d9f3e1; --tint-lavender: #e6e0f5; --tint-sky: #dcecfa; --tint-yellow: #fef7d6; --tint-gray: #f0eeec;
+      --code-bg: #f6f5f4;
+      --font-scale: 1;
+    }
+    html { font-size: calc(16px * var(--font-scale)); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: "Inter", -apple-system, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      background: var(--page); color: var(--charcoal); line-height: 1.75; min-height: 100vh; padding: 40px 20px 80px; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 980px; margin: 0 auto; }
+    .font-adjuster { position: fixed; top: 16px; right: 16px; z-index: 999; background: var(--canvas); border: 1px solid var(--hairline);
+      border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 4px; box-shadow: 0 4px 14px rgba(16,16,16,0.08); }
+    .font-adjuster button { background: #fff; border: 1px solid var(--hairline); color: var(--charcoal); width: 32px; height: 32px;
+      border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+    .font-adjuster button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .font-adjuster .fa-label { font-size: 0.6875rem; color: var(--stone); margin: 0 4px; letter-spacing: 0.5px; }
+    .font-adjuster .fa-value { font-size: 0.6875rem; color: var(--primary); font-weight: 700; min-width: 36px; text-align: center; font-family: 'SF Mono', monospace; }
+    .back-home { display: inline-block; margin-bottom: 20px; color: var(--primary); text-decoration: none; font-size: 0.875rem;
+      padding: 6px 14px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+    .back-home:hover { border-color: var(--primary); }
+    .hero { background: var(--navy); border-radius: 18px; padding: 40px 36px; margin-bottom: 26px; position: relative; overflow: hidden; box-shadow: 0 12px 30px rgba(10,21,48,0.16); }
+    .hero::after { content: ''; position: absolute; top: 22px; right: 30px; width: 130px; height: 60px;
+      background-image: radial-gradient(circle, #1aae39 6px, transparent 7px), radial-gradient(circle, #0075de 6px, transparent 7px), radial-gradient(circle, #dd5b00 6px, transparent 7px), radial-gradient(circle, #f5d75e 6px, transparent 7px);
+      background-position: 0 0, 34px 18px, 68px 2px, 100px 22px; background-repeat: no-repeat; opacity: .9; }
+    .hero h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.6px; margin-bottom: 8px; color: #fff; line-height: 1.3; }
+    .hero .sub { color: #b9c2d6; font-size: 0.9375rem; margin-bottom: 16px; }
+    .badge { display: inline-block; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 20px;
+      padding: 4px 12px; font-size: 0.7rem; color: #e7ebf3; margin-right: 6px; margin-bottom: 6px; }
+    .badge.blue { color: #bcd8ff; border-color: rgba(120,180,255,.4); }
+    .badge.green { color: #b6f0c4; border-color: rgba(60,200,120,.4); }
+    .badge.orange { color: #ffcf9e; border-color: rgba(255,160,80,.4); }
+    .toc { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 14px; padding: 18px 22px; margin-bottom: 26px; box-shadow: 0 1px 3px rgba(16,16,16,0.04); }
+    .toc-title { font-size: 0.72rem; font-weight: 700; color: var(--stone); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 4px; }
+    .toc a { color: var(--slate); text-decoration: none; font-size: 0.8125rem; padding: 5px 10px; border-radius: 7px; transition: all 0.15s; }
+    .toc a:hover { color: var(--primary); background: var(--tint-lavender); }
+    section { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 16px; padding: 28px 32px; margin-bottom: 22px; scroll-margin-top: 20px; box-shadow: 0 1px 3px rgba(16,16,16,0.03); }
+    section h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; letter-spacing: -0.3px; color: var(--ink); }
+    section h2 .num { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 7px; color: #fff; font-size: 0.8125rem; font-weight: 800; background: var(--primary); border-radius: 8px; }
+    section h3 { font-size: 1.0625rem; font-weight: 700; color: var(--primary); margin-top: 24px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+    section h4 { font-size: 0.875rem; font-weight: 700; color: var(--slate); margin-top: 18px; margin-bottom: 6px; }
+    section p { margin-bottom: 10px; color: var(--charcoal); font-size: 0.9rem; }
+    section ul, section ol { padding-left: 22px; margin-bottom: 14px; color: var(--charcoal); font-size: 0.9rem; }
+    section li { margin-bottom: 6px; }
+    section strong { color: var(--ink); }
+    section code { font-family: 'SF Mono', Menlo, monospace; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 0.82rem; }
+    th { text-align: left; background: var(--surface); color: var(--ink); padding: 9px 12px; border: 1px solid var(--hairline); font-weight: 700; overflow-wrap: anywhere; }
+    td { padding: 9px 12px; border: 1px solid var(--hairline); color: var(--slate); vertical-align: top; overflow-wrap: anywhere; }
+    tr:hover td { background: #fbfbfa; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 12px 0 18px; }
+    .table-wrap table { margin: 0; }
+    pre { background: #0d1526; border: 1px solid #22304e; border-radius: 10px; padding: 16px 18px; overflow-x: auto; margin: 10px 0 14px; font-size: 0.76rem; line-height: 1.62; color: #d7deee; font-family: 'SF Mono', Menlo, monospace; }
+    pre .cm { color: #7f8db0; }
+    pre .kw { color: #ffcf9e; }
+    pre .st { color: #b6f0c4; }
+    p code, li code, td code { background: var(--code-bg); border: 1px solid var(--hairline); padding: 1px 5px; border-radius: 4px; font-size: 0.78rem; color: var(--orange); }
+    .fig { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 16px; margin: 16px 0; text-align: center; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .fig svg { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; }
+    .figcap { font-size: 0.72rem; color: var(--stone); margin-top: 8px; text-align: center; }
+    .fig .scroll-hint { display: none; font-size: 0.68rem; color: var(--primary); margin-bottom: 8px; font-weight: 700; }
+    .callout { border-left: 3px solid var(--primary); background: var(--tint-lavender); padding: 13px 16px; border-radius: 0 10px 10px 0; margin: 12px 0 16px; font-size: 0.86rem; color: var(--charcoal); }
+    .callout.tip { border-left-color: var(--green); background: var(--tint-mint); }
+    .callout.warn { border-left-color: var(--orange); background: var(--tint-yellow); }
+    .callout.info { border-left-color: var(--primary); background: var(--tint-lavender); }
+    .callout strong { color: var(--ink); }
+    .footer { text-align: center; color: var(--stone); font-size: 0.75rem; margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--hairline); }
+    .footer a { color: var(--primary); text-decoration: none; }
+    .related { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px 20px; margin: 12px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .related a { color: var(--primary); text-decoration: none; font-size: 0.875rem; padding: 11px 15px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--canvas); transition: all 0.15s; display: block; }
+    .related a:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(86,69,212,0.10); }
+    .related .rel-title { color: var(--ink); font-weight: 700; }
+    .related .rel-sub { color: var(--stone); font-size: 0.75rem; margin-top: 2px; }
+    @media (max-width: 640px) {
+      body { padding: 22px 12px 60px; }
+      .container { max-width: 100%; }
+      section { padding: 20px 15px; }
+      .hero { padding: 26px 18px; }
+      .hero h1 { font-size: 1.18rem; }
+      .hero .sub { font-size: 0.84rem; }
+      section h2 { font-size: 1.12rem; }
+      .related { grid-template-columns: 1fr; }
+      .toc-grid { grid-template-columns: 1fr 1fr; }
+      .hero::after { display: none; }
+      .font-adjuster { top: 8px; right: 8px; padding: 4px 6px; }
+      .font-adjuster button { width: 28px; height: 28px; font-size: 12px; }
+      table { font-size: 0.78rem; }
+      th, td { padding: 7px 9px; }
+      .fig { padding: 10px 8px; }
+      .fig svg { min-width: 560px; }
+      .fig .scroll-hint { display: block; }
+      .table-wrap table { min-width: 540px; }
+      .table-wrap::before { content: "\2190 \5DE6\53F3\6ED1\52D5\770B\5B8C\6574\8868\683C \2192"; display: block; font-size: 0.68rem; color: var(--primary); font-weight: 700; margin-bottom: 6px; }
+    }
+    @media (max-width: 380px) { .toc-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="font-adjuster" role="group" aria-label="字級調整">
+  <button id="fa-dec" title="字級變小 (-)" aria-label="字級變小">A−</button>
+  <span class="fa-label">字級</span>
+  <span class="fa-value" id="fa-value">100%</span>
+  <button id="fa-inc" title="字級變大 (+)" aria-label="字級變大">A+</button>
+  <button id="fa-reset" title="重設 (100%)" aria-label="重設字級" style="font-size:11px;">⟲</button>
+</div>
+
+<div class="container">
+
+  <a class="back-home" href="./index.html">← 回到 AI 學習總目錄</a>
+
+  <div class="hero">
+    <h1>🔋 BatteryHub:工作列直接看無線裝置電量</h1>
+    <p class="sub">一個約 <strong>350KB、佔用約 2MB RAM</strong> 的 Windows 小工具(前身叫 Wireless Battery,v1.1.0 改名):把無線滑鼠、耳機、鍵盤、手把的<strong>剩餘電量直接畫在工作列</strong>,免裝羅技/雷蛇/SteelSeries 等各家<strong>臃腫的控制軟體</strong>。純 <strong>C++/Win32</strong>、<strong>無執行階段依賴、無背景服務</strong>、可免系統管理員權限安裝。支援十多家品牌,電量歷史<strong>只存本機、不上網</strong>。授權 GPL-3.0-or-later。</p>
+    <div><span class="badge green">~350KB · ~2MB RAM · C++/Win32 · 無背景服務</span>
+      <span class="badge blue">免廠商軟體 · 十多家品牌 · 免系統管理員安裝</span>
+      <span class="badge orange">電量歷史僅本機不上網 · GPL-3.0-or-later</span></div>
+  </div>
+
+  <nav class="toc">
+    <div class="toc-title">📑 目錄</div>
+    <div class="toc-grid">
+      <a href="#tldr">⓪ 一句話總結</a>
+      <a href="#why">① 它解決的痛點</a>
+      <a href="#how">② 怎麼在不裝廠商軟體下讀電量</a>
+      <a href="#display">③ 工作列顯示與狀態</a>
+      <a href="#extra">④ 省電 · 音量 · 隱私</a>
+      <a href="#scope">⑤ 誠實邊界</a>
+      <a href="#notes">⑥ 重點 · 關聯 · 來源</a>
+    </div>
+  </nav>
+
+  <section id="tldr">
+    <h2><span class="num">⓪</span> 一句話總結</h2>
+    <p><strong>為了看一個無線滑鼠剩幾趴電,你不該被迫裝一個幾百 MB、常駐背景、還要登入的廠商軟體。</strong>BatteryHub 就是這個小小的反抗:約 350KB、純 C++/Win32、沒有背景服務,開起來就在工作列通知區畫出你各個無線裝置的電量(<code>🎧 30%　🖱 93%</code>),滑鼠懸停看更多。多數裝置它直接查驅動就讀得到,不必廠商 App。</p>
+    <div class="callout info"><strong>它在這份筆記裡的位置:</strong>這是本批六個趨勢專案裡最「日常小工具」的一個,放在站內「<strong>其他 / 實用工具</strong>」。精神上和站內那些「小而專、拒絕臃腫」的專案(<a href="./lightpanda.html" style="color:var(--link)">Lightpanda</a>、<a href="./sculta-3d-engine.html" style="color:var(--link)">Sculta</a>)同調:用極小的體積把一件事做好。注意它<strong>不是微軟</strong>出品,是獨立開發者 krisgfx 的作品(靠贊助維持)。</div>
+    <p class="figcap" style="text-align:left">註:本週中文 GitHub 趨勢短片介紹的六個專案之一(影片稱 7 千多星、以「BatteryHub」稱之,對應 repo <code>krisgfx9/Wireless-Device-Battery-Monitor</code>,v1.1.0 起由 Wireless Battery 改名)。</p>
+  </section>
+
+  <section id="why">
+    <h2><span class="num">①</span> 它解決的痛點</h2>
+    <ul>
+      <li><strong>免廠商軟體</strong>:Logitech G HUB、Razer Synapse、SteelSeries GG… 這些為了顯示電量動輒常駐、吃資源、要帳號。BatteryHub 多數情況直接查驅動就讀得到電量,省掉整包。</li>
+      <li><strong>極輕</strong>:約 <strong>350KB</strong>、約 <strong>2MB RAM</strong>、<strong>無執行階段依賴、無背景服務</strong>,可<strong>免系統管理員</strong>做單使用者安裝。</li>
+      <li><strong>品牌廣</strong>:Logitech、Razer、SteelSeries、Corsair、HyperX、Glorious、Jabra、JBL、PlayStation / Xbox 手把、三星 Galaxy Buds,以及<strong>任何 Windows 讀得到電量的藍牙裝置</strong>,外加所有內建 HeadsetControl 支援的耳機。</li>
+    </ul>
+  </section>
+
+  <section id="how">
+    <h2><span class="num">②</span> 怎麼在不裝廠商軟體下讀電量</h2>
+    <p>它不是只有一招,而是對不同裝置走不同的讀取路徑:</p>
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看完整圖 →</div>
+      <svg viewBox="0 0 720 220" role="img" aria-label="BatteryHub 的多路徑讀取:對大多數無線滑鼠鍵盤,直接送該品牌的 HID 電量查詢報告給驅動讀回百分比;對支援的耳機,透過內建的 HeadsetControl 輔助程式讀取;對藍牙裝置,讀 Windows 已知的藍牙電量或標準 Battery Level GATT 特徵;對實驗性未知裝置,當 HID 版面符合數家共用的協定家族時才嘗試送電量查詢。四條路徑的結果彙整後,畫到 Windows 工作列通知區。全程只做既有輪詢、不額外探測硬體、歷史只存本機。">
+        <defs><marker id="bt" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#8a93ad"/></marker></defs>
+        <g font-family="sans-serif">
+          <rect x="14" y="20" width="168" height="40" rx="8" fill="#dcecfa" stroke="#0075de" stroke-width="1.2"/><text x="98" y="38" text-anchor="middle" font-size="8" font-weight="700" fill="#005bb0">多數滑鼠/鍵盤</text><text x="98" y="52" text-anchor="middle" font-size="6.8" fill="#5d5b54">品牌 HID 電量查詢報告</text>
+          <rect x="14" y="68" width="168" height="40" rx="8" fill="#dcecfa" stroke="#0075de" stroke-width="1.2"/><text x="98" y="86" text-anchor="middle" font-size="8" font-weight="700" fill="#005bb0">支援的耳機</text><text x="98" y="100" text-anchor="middle" font-size="6.8" fill="#5d5b54">內建 HeadsetControl 輔助</text>
+          <rect x="14" y="116" width="168" height="40" rx="8" fill="#dcecfa" stroke="#0075de" stroke-width="1.2"/><text x="98" y="134" text-anchor="middle" font-size="8" font-weight="700" fill="#005bb0">藍牙裝置</text><text x="98" y="148" text-anchor="middle" font-size="6.8" fill="#5d5b54">Windows 已知電量 / GATT 0x2A19</text>
+          <rect x="14" y="164" width="168" height="40" rx="8" fill="#fef7d6" stroke="#dd5b00" stroke-width="1.2"/><text x="98" y="182" text-anchor="middle" font-size="8" font-weight="700" fill="#b34700">未知裝置(實驗性)</text><text x="98" y="196" text-anchor="middle" font-size="6.6" fill="#5d5b54">HID 版面符合協定家族才試</text>
+          <rect x="300" y="86" width="150" height="54" rx="10" fill="#e6e0f5" stroke="#5645d4" stroke-width="1.6"/><text x="375" y="108" text-anchor="middle" font-size="9" font-weight="800" fill="#3a2a99">BatteryHub</text><text x="375" y="124" text-anchor="middle" font-size="6.8" fill="#5d5b54">彙整 · 只做既有輪詢</text>
+          <rect x="556" y="86" width="150" height="54" rx="10" fill="#d9f3e1" stroke="#1aae39" stroke-width="1.6"/><text x="631" y="105" text-anchor="middle" font-size="8.6" font-weight="800" fill="#137a29">Windows 工作列</text><text x="631" y="121" text-anchor="middle" font-size="7.6" fill="#137a29">🎧 30%　🖱 93%</text>
+          <line x1="182" y1="40" x2="298" y2="98" stroke="#8a93ad" stroke-width="1.2" marker-end="url(#bt)"/>
+          <line x1="182" y1="88" x2="298" y2="106" stroke="#8a93ad" stroke-width="1.2" marker-end="url(#bt)"/>
+          <line x1="182" y1="136" x2="298" y2="118" stroke="#8a93ad" stroke-width="1.2" marker-end="url(#bt)"/>
+          <line x1="182" y1="184" x2="298" y2="128" stroke="#8a93ad" stroke-width="1.2" marker-end="url(#bt)"/>
+          <line x1="450" y1="113" x2="554" y2="113" stroke="#8a93ad" stroke-width="1.6" marker-end="url(#bt)"/>
+        </g>
+      </svg>
+      <div class="figcap">▲ 它對未知裝置很克制:只有在 HID 版面符合數家共用的協定家族(Compx、Raigor、Nordic、Airoha RACE 等)時才試送查詢,對沉默的裝置會退讓,也<strong>絕不碰手把或已知會出問題的裝置</strong>。部分耳機走內建的 HeadsetControl(其原始碼依 GPL 一併附上)。</div>
+    </div>
+  </section>
+
+  <section id="display">
+    <h2><span class="num">③</span> 工作列顯示與狀態</h2>
+    <ul>
+      <li><strong>狀態一眼看</strong>:低電(≤20%)數字變紅;充電顯示藍色 ⚡,充飽仍在供電轉綠色 ✓;睡眠裝置以淡色顯示最後已知值;可選顯示離線裝置的淡色 ×。</li>
+      <li><strong>同類兩台不混淆</strong>:兩隻滑鼠會各自在圖示角落標 2–3 個字母(如 <code>MX</code>、<code>PRO</code>)。</li>
+      <li><strong>多樣式</strong>:圖示 / 緊湊(百分比或長條) / 環形(Ring) / 匣內圖示;可開品牌色(Razer 綠、HyperX 紅…);跟隨淺色/深色主題與 DPI;多螢幕時每個螢幕工作列都顯示,全螢幕遊戲時也看得到。</li>
+      <li><strong>多語</strong>:含繁體中文在內 20+ 語言,跟隨 Windows 顯示語言。</li>
+    </ul>
+  </section>
+
+  <section id="extra">
+    <h2><span class="num">④</span> 省電 · 音量 · 隱私</h2>
+    <ul>
+      <li><strong>省手把電</strong>(選用):「中斷閒置藍牙手把」會在 10–60 分鐘沒人動時關掉手把的藍牙連線,預設關閉。</li>
+      <li><strong>每 App 音量</strong>:選單可開一個時鐘旁的小混音器,主音量加上每個有聲音的 App 各自的滑桿與靜音。</li>
+      <li><strong>Now Playing</strong>(選用):在電量旁顯示封面、標題與媒體按鈕。</li>
+      <li><strong>隱私</strong>:電量歷史<strong>只存本機</strong>、取樣每裝置最多每 30 分鐘一次、保留最多 30 天、檔案控制在約 2MB,<strong>從不把歷史送上網</strong>,也不會超出既有輪詢去探測硬體。</li>
+    </ul>
+  </section>
+
+  <section id="scope">
+    <h2><span class="num">⑤</span> 誠實邊界</h2>
+    <ul>
+      <li><strong>平台</strong>:主力是 <strong>Windows</strong> 工作列;另有一個以 CMake 建置的 <strong>Linux port</strong>(可打 DEB/RPM/TGZ),但功能以 Windows 為準。</li>
+      <li><strong>未簽章警告</strong>:安裝檔未做程式碼簽章,Windows 會跳未知發行者警告;可用單使用者安裝避開系統管理員需求。</li>
+      <li><strong>裝置相容各異</strong>:不同品牌/型號走不同協定,部分需要韌體修補或和廠商 App 衝突;未知裝置偵測為實驗性、預設關閉,讀值可能不準(README 逐型標注 tested/untested)。</li>
+      <li><strong>授權</strong>:<strong>GPL-3.0-or-later</strong>;散布衍生物需同樣 GPL 並附原始碼。非微軟官方、由獨立開發者維護。</li>
+    </ul>
+  </section>
+
+  <section id="notes">
+    <h2><span class="num">⑥</span> 重點 · 關聯 · 來源</h2>
+    <ul>
+      <li><strong>一句話</strong>:350KB 的 Win32 小工具,用多路徑(HID 查詢 / HeadsetControl / 藍牙 GATT)把無線裝置電量畫到工作列,免裝臃腫廠商軟體,歷史只存本機。</li>
+      <li><strong>最大賣點</strong>:極輕、免管理員、品牌廣、隱私本機;對未知裝置很克制。</li>
+      <li><strong>要留意</strong>:主力僅 Windows、安裝檔未簽章、裝置相容逐型而異、GPL 授權。</li>
+    </ul>
+    <div class="related">
+      <a href="./lightpanda.html"><span class="rel-title">Lightpanda</span><span class="rel-sub">同精神:小而專、拒絕臃腫</span></a>
+      <a href="./sculta-3d-engine.html"><span class="rel-title">Sculta</span><span class="rel-sub">同精神:用極小體積把一件事做好</span></a>
+      <a href="./handy-stt.html"><span class="rel-title">Handy</span><span class="rel-sub">同屬「本機、隱私優先」的桌面小工具</span></a>
+      <a href="./sandboxie.html"><span class="rel-title">Sandboxie</span><span class="rel-sub">另一個 Windows 系統層實用工具</span></a>
+    </div>
+    <p class="figcap" style="text-align:left">來源:<code>github.com/krisgfx9/Wireless-Device-Battery-Monitor</code> README(~350KB/C++/Win32、多品牌協定表、工作列狀態、HeadsetControl 整合、本機歷史隱私說明、Linux CMake port、GPL-3.0-or-later)。本頁為該 README 的繁體中文整理。</p>
+  </section>
+
+
+  <div class="footer">
+    <p>JustKM · AI 學習總目錄 · <a href="./index.html">← 回到 learn</a></p>
+  </div>
+
+</div>
+
+<script>
+  (function() {
+    const KEY = 'justkm-font-scale';
+    const STEP = 0.1, MIN = 0.7, MAX = 1.6, DEFAULT = 1.0;
+    const root = document.documentElement;
+    const valEl = document.getElementById('fa-value');
+    function apply(scale) {
+      scale = Math.max(MIN, Math.min(MAX, scale));
+      scale = Math.round(scale * 100) / 100;
+      root.style.setProperty('--font-scale', scale);
+      valEl.textContent = Math.round(scale * 100) + '%';
+      try { localStorage.setItem(KEY, scale); } catch(e) {}
+    }
+    let saved = DEFAULT;
+    try { const v = localStorage.getItem(KEY); if (v) saved = parseFloat(v) || DEFAULT; } catch(e) {}
+    apply(saved);
+    document.getElementById('fa-dec').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); });
+    document.getElementById('fa-inc').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); });
+    document.getElementById('fa-reset').addEventListener('click', () => apply(DEFAULT));
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === '+' || e.key === '=')) { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '-') { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '0') { e.preventDefault(); apply(DEFAULT); }
+    });
+  })();
+</script>
+
+</body>
+</html>
