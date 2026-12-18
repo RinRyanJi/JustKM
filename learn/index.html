@@ -563,6 +563,12 @@
       <div class="mt">9 節 + 2 SVG · KingKongRobotics · MuJoCo RL · Apache-2.0</div>
       <div class="ds">22 自由度螃蟹機器人(RK3576、6 TOPS NPU、dToF、雙表情螢幕)的 AI 工具包:在 AI 編碼助手裡用「一句話」給它做外觀(.skin)、訓動作(.app)、建場景(.map)。動作是 RL 訓出來的(mjlab+rsl_rl PPO,同碼跑 MuJoCo Warp GPU / 原生 MuJoCo CPU 雙後端)→ ONNX→RKNN 板載 NPU → 打包 .app bundle(共用 Rust 控制器,board/web/mjlab 三 host 同吃)。含硬體規格、三工作流、jumper-design 的 agent 守則(先給候選等你選),並誠實標真機邊界(RKNN 未上板、1kHz 控制迴圈未驅真馬達)。同 Microduck 的 sim2real RL 路線。</div>
     </a>
+    <a class="card" href="./sim-to-real-robotics.html">
+      <div class="ic">🦾</div>
+      <div class="nm">Sim-to-Real 四棒循環:手臂從模擬搬到實機<span class="status ok">已建立</span></div>
+      <div class="mt">6 節 + 2 SVG · Physical AI 概論 · 整理自影片(Semi AI Radar)</div>
+      <div class="ds">機械手臂在模擬練得好、搬到實機卻失手——這段落差叫 Reality Gap。以「把線材接頭插進插座」毫米級接觸任務貫穿,拆成環環相扣、會互相回流的四棒:①把真實搬進模擬(3DGS/GSWorld/PhysTwin/Omniverse NuRec→Isaac Sim 拍照快速建模)②擴增資料雙軌(物理引擎 Newton/Isaac Lab 算得準 vs 世界模型 GR00T-Dreams/GR00T 2/DreamZero/V-JEPA 2 給多樣性,接觸敏感交物理、視覺花樣交世界模型)③Sim-to-Real(TDC 把力拆方向可移轉+大小現場設定、無力矩感測器用電流反推)④實機最後一哩(HIL-SERL 人在迴路、RL-100 單步推論、World Labs real-to-sim-to-real 把失敗回流模擬)。附四棒循環與雙軌分工兩張自繪圖;個別專案名/參數為影片所述、未逐一查證。和 Jumper/Microduck 的單機 sim2real 管線互為全景與實例。</div>
+    </a>
     <a class="card" href="./microduck.html">
       <div class="ic">🦆</div>
       <div class="nm">Microduck：用 RL 走路的迷你雙足機器人大腦<span class="status ok">已建立</span></div>
