@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Sim-to-Real 四棒循環:機械手臂從模擬到實機的落差怎麼縮 · JustKM</title>
+  <style>
+    :root {
+      --canvas: #ffffff; --page: #fafaf9; --surface: #f6f5f4;
+      --ink: #1a1a1a; --charcoal: #37352f; --slate: #5d5b54; --steel: #787671; --stone: #a4a097; --muted: #bbb8b1;
+      --hairline: #e5e3df; --hairline-soft: #ede9e4; --hairline-strong: #c8c4be;
+      --primary: #5645d4; --primary-deep: #3a2a99; --on-primary: #ffffff;
+      --navy: #0a1530; --navy-mid: #1a2a52;
+      --link: #0075de;
+      --orange: #dd5b00; --pink: #ff64c8; --purple: #7b3ff2; --teal: #2a9d99; --green: #1aae39; --error: #e03131;
+      --tint-peach: #ffe8d4; --tint-rose: #fde0ec; --tint-mint: #d9f3e1; --tint-lavender: #e6e0f5; --tint-sky: #dcecfa; --tint-yellow: #fef7d6; --tint-gray: #f0eeec;
+      --code-bg: #f6f5f4;
+      --font-scale: 1;
+    }
+    html { font-size: calc(16px * var(--font-scale)); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: "Inter", -apple-system, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      background: var(--page); color: var(--charcoal); line-height: 1.75; min-height: 100vh; padding: 40px 20px 80px; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 980px; margin: 0 auto; }
+    .font-adjuster { position: fixed; top: 16px; right: 16px; z-index: 999; background: var(--canvas); border: 1px solid var(--hairline);
+      border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 4px; box-shadow: 0 4px 14px rgba(16,16,16,0.08); }
+    .font-adjuster button { background: #fff; border: 1px solid var(--hairline); color: var(--charcoal); width: 32px; height: 32px;
+      border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+    .font-adjuster button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .font-adjuster .fa-label { font-size: 0.6875rem; color: var(--stone); margin: 0 4px; letter-spacing: 0.5px; }
+    .font-adjuster .fa-value { font-size: 0.6875rem; color: var(--primary); font-weight: 700; min-width: 36px; text-align: center; font-family: 'SF Mono', monospace; }
+    .back-home { display: inline-block; margin-bottom: 20px; color: var(--primary); text-decoration: none; font-size: 0.875rem;
+      padding: 6px 14px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+    .back-home:hover { border-color: var(--primary); }
+    .hero { background: var(--navy); border-radius: 18px; padding: 40px 36px; margin-bottom: 26px; position: relative; overflow: hidden; box-shadow: 0 12px 30px rgba(10,21,48,0.16); }
+    .hero::after { content: ''; position: absolute; top: 22px; right: 30px; width: 130px; height: 60px;
+      background-image: radial-gradient(circle, #5645d4 6px, transparent 7px), radial-gradient(circle, #2a9d99 6px, transparent 7px), radial-gradient(circle, #dd5b00 6px, transparent 7px), radial-gradient(circle, #f5d75e 6px, transparent 7px);
+      background-position: 0 0, 34px 18px, 68px 2px, 100px 22px; background-repeat: no-repeat; opacity: .9; }
+    .hero h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.6px; margin-bottom: 8px; color: #fff; line-height: 1.3; }
+    .hero .sub { color: #b9c2d6; font-size: 0.9375rem; margin-bottom: 16px; }
+    .badge { display: inline-block; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 20px;
+      padding: 4px 12px; font-size: 0.7rem; color: #e7ebf3; margin-right: 6px; margin-bottom: 6px; }
+    .badge.blue { color: #bcd8ff; border-color: rgba(120,180,255,.4); }
+    .badge.green { color: #b6f0c4; border-color: rgba(60,200,120,.4); }
+    .badge.orange { color: #ffcf9e; border-color: rgba(255,160,80,.4); }
+    .toc { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 14px; padding: 18px 22px; margin-bottom: 26px; box-shadow: 0 1px 3px rgba(16,16,16,0.04); }
+    .toc-title { font-size: 0.72rem; font-weight: 700; color: var(--stone); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 4px; }
+    .toc a { color: var(--slate); text-decoration: none; font-size: 0.8125rem; padding: 5px 10px; border-radius: 7px; transition: all 0.15s; }
+    .toc a:hover { color: var(--primary); background: var(--tint-lavender); }
+    section { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 16px; padding: 28px 32px; margin-bottom: 22px; scroll-margin-top: 20px; box-shadow: 0 1px 3px rgba(16,16,16,0.03); }
+    section h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; letter-spacing: -0.3px; color: var(--ink); }
+    section h2 .num { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 7px; color: #fff; font-size: 0.8125rem; font-weight: 800; background: var(--primary); border-radius: 8px; }
+    section h3 { font-size: 1.0625rem; font-weight: 700; color: var(--primary); margin-top: 24px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+    section h4 { font-size: 0.875rem; font-weight: 700; color: var(--slate); margin-top: 18px; margin-bottom: 6px; }
+    section p { margin-bottom: 10px; color: var(--charcoal); font-size: 0.9rem; }
+    section ul, section ol { padding-left: 22px; margin-bottom: 14px; color: var(--charcoal); font-size: 0.9rem; }
+    section li { margin-bottom: 6px; }
+    section strong { color: var(--ink); }
+    section code { font-family: 'SF Mono', Menlo, monospace; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 0.82rem; }
+    th { text-align: left; background: var(--surface); color: var(--ink); padding: 9px 12px; border: 1px solid var(--hairline); font-weight: 700; overflow-wrap: anywhere; }
+    td { padding: 9px 12px; border: 1px solid var(--hairline); color: var(--slate); vertical-align: top; overflow-wrap: anywhere; }
+    tr:hover td { background: #fbfbfa; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 12px 0 18px; }
+    .table-wrap table { margin: 0; }
+    pre { background: #0d1526; border: 1px solid #22304e; border-radius: 10px; padding: 16px 18px; overflow-x: auto; margin: 10px 0 14px; font-size: 0.76rem; line-height: 1.62; color: #d7deee; font-family: 'SF Mono', Menlo, monospace; }
+    pre .cm { color: #7f8db0; }
+    pre .kw { color: #ffcf9e; }
+    pre .st { color: #b6f0c4; }
+    p code, li code, td code { background: var(--code-bg); border: 1px solid var(--hairline); padding: 1px 5px; border-radius: 4px; font-size: 0.78rem; color: var(--orange); }
+    .fig { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 16px; margin: 16px 0; text-align: center; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .fig svg { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; }
+    .figcap { font-size: 0.72rem; color: var(--stone); margin-top: 8px; text-align: center; }
+    .fig .scroll-hint { display: none; font-size: 0.68rem; color: var(--primary); margin-bottom: 8px; font-weight: 700; }
+    .callout { border-left: 3px solid var(--primary); background: var(--tint-lavender); padding: 13px 16px; border-radius: 0 10px 10px 0; margin: 12px 0 16px; font-size: 0.86rem; color: var(--charcoal); }
+    .callout.tip { border-left-color: var(--green); background: var(--tint-mint); }
+    .callout.warn { border-left-color: var(--orange); background: var(--tint-yellow); }
+    .callout.info { border-left-color: var(--primary); background: var(--tint-lavender); }
+    .callout strong { color: var(--ink); }
+    .footer { text-align: center; color: var(--stone); font-size: 0.75rem; margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--hairline); }
+    .footer a { color: var(--primary); text-decoration: none; }
+    .related { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px 20px; margin: 12px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .related a { color: var(--primary); text-decoration: none; font-size: 0.875rem; padding: 11px 15px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--canvas); transition: all 0.15s; display: block; }
+    .related a:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(86,69,212,0.10); }
+    .related .rel-title { color: var(--ink); font-weight: 700; }
+    .related .rel-sub { color: var(--stone); font-size: 0.75rem; margin-top: 2px; }
+    @media (max-width: 640px) {
+      body { padding: 22px 12px 60px; }
+      .container { max-width: 100%; }
+      section { padding: 20px 15px; }
+      .hero { padding: 26px 18px; }
+      .hero h1 { font-size: 1.18rem; }
+      .hero .sub { font-size: 0.84rem; }
+      section h2 { font-size: 1.12rem; }
+      .related { grid-template-columns: 1fr; }
+      .toc-grid { grid-template-columns: 1fr 1fr; }
+      .hero::after { display: none; }
+      .font-adjuster { top: 8px; right: 8px; padding: 4px 6px; }
+      .font-adjuster button { width: 28px; height: 28px; font-size: 12px; }
+      table { font-size: 0.78rem; }
+      th, td { padding: 7px 9px; }
+      .fig { padding: 10px 8px; }
+      .fig svg { min-width: 560px; }
+      .fig .scroll-hint { display: block; }
+      .table-wrap table { min-width: 540px; }
+      .table-wrap::before { content: "\2190 \5DE6\53F3\6ED1\52D5\770B\5B8C\6574\8868\683C \2192"; display: block; font-size: 0.68rem; color: var(--primary); font-weight: 700; margin-bottom: 6px; }
+    }
+    @media (max-width: 380px) { .toc-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="font-adjuster" role="group" aria-label="字級調整">
+  <button id="fa-dec" title="字級變小 (-)" aria-label="字級變小">A−</button>
+  <span class="fa-label">字級</span>
+  <span class="fa-value" id="fa-value">100%</span>
+  <button id="fa-inc" title="字級變大 (+)" aria-label="字級變大">A+</button>
+  <button id="fa-reset" title="重設 (100%)" aria-label="重設字級" style="font-size:11px;">⟲</button>
+</div>
+
+<div class="container">
+
+  <a class="back-home" href="./index.html">← 回到 AI 學習總目錄</a>
+
+  <div class="hero">
+    <h1>🦾 Sim-to-Real 四棒循環:把手臂從模擬搬到實機</h1>
+    <p class="sub">機械手臂在模擬器裡練得很好,搬到實機卻常失手——這段落差叫 <strong>Reality Gap</strong>。2025–2026 學界與 NVIDIA、Meta、World Labs 等把縮小落差的做法拆成一條<strong>環環相扣的「四棒循環」</strong>:①把真實搬進模擬(建模)→ ②擴增訓練資料(物理引擎 + 世界模型雙軌)→ ③從模擬搬到實機(力的移轉)→ ④實機最後一哩(人在迴路閉環),而且<strong>實機的失敗會回流模擬</strong>,形成連續循環而非二選一。全篇用「<strong>把線材接頭插進插座</strong>」這個毫米級接觸任務貫穿。</p>
+    <div><span class="badge blue">Physical AI · 機械手臂 · Sim-to-Real · Reality Gap</span>
+      <span class="badge green">四棒循環:建模 → 擴增 → 移轉 → 閉環 → 回流</span>
+      <span class="badge orange">雙軌:物理引擎算得準 · 世界模型給多樣性</span></div>
+  </div>
+
+  <nav class="toc">
+    <div class="toc-title">📑 目錄</div>
+    <div class="toc-grid">
+      <a href="#tldr">⓪ 一句話總結</a>
+      <a href="#loop">① Reality Gap 與四棒循環全景</a>
+      <a href="#b1">② 第一棒:把真實搬進模擬</a>
+      <a href="#b2">③ 第二棒:擴增資料(雙軌)</a>
+      <a href="#b3">④ 第三棒:從模擬搬到實機</a>
+      <a href="#b4">⑤ 第四棒:實機最後一哩(閉環)</a>
+      <a href="#takeaways">⑥ 三個關鍵 · 關聯 · 來源</a>
+    </div>
+  </nav>
+
+  <section id="tldr">
+    <h2><span class="num">⓪</span> 一句話總結</h2>
+    <p><strong>機械手臂在模擬器裡學一次很便宜、很安全、還能平行跑上萬次;問題是搬到真實世界常常失手。</strong>模擬與實機之間的這段差距就是 <strong>Reality Gap</strong>——摩擦、彈性、光影、感測雜訊、接觸時的微小滑動,模擬器很難全部算對。這頁整理的「<strong>四棒循環</strong>」,就是 2025–2026 這段時間,學界與 NVIDIA / Meta / World Labs 等如何把縮小這段落差的工作,拆成四個環環相扣、而且會<strong>互相回流</strong>的階段。</p>
+    <div class="callout info"><strong>它在這份筆記裡的位置:</strong>屬於站內「<strong>機器人 / 具身智慧</strong>」這條線,和 <a href="./jumper-crab-robot.html" style="color:var(--link)">Jumper</a>、<a href="./microduck-biped-rl.html" style="color:var(--link)">Microduck</a>(兩個都是用 RL + 模擬做 sim-to-real 的機器人)直接相關——它們是「單一機器人怎麼練」,這頁是「<strong>整個 sim-to-real 方法論的全景地圖</strong>」。也和 <a href="./machine-skill.html" style="color:var(--link)">Machine Skill</a>(物理求解器驅動的模擬)同屬「用物理引擎把世界算對」的脈絡。</div>
+    <p class="figcap" style="text-align:left">來源:YouTube 影片《機械手臂研發團隊必看:Sim-to-Real 的四棒循環|Physical AI 概論》(頻道 Semi AI Radar,片中案例為「把線材接頭插進插座的手臂」)。本頁為該影片內容的繁體中文結構化整理;影片提到的<strong>個別專案名稱與參數(如 GSWorld、PhysTwin、GR00T-Dreams、DreamZero、LeWorldModel、RL-100、TDC、NuRec 等)以影片所述為準,未逐一獨立查證</strong>,底層概念(Reality Gap、3DGS、Isaac、V-JEPA 2、HIL-SERL 等)則為領域共識。</p>
+  </section>
+
+  <section id="loop">
+    <h2><span class="num">①</span> Reality Gap 與四棒循環全景</h2>
+    <p>全片用一個很具體的任務貫穿:<strong>產線上一支手臂,要把線材接頭精準插進插座</strong>。這任務的難點在「接觸」——插進去的最後幾毫米,力道差一點就卡住或插歪,而這正是模擬器最難算準的部分。四棒循環就是圍著這種任務設計的:</p>
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看完整圖 →</div>
+      <svg viewBox="0 0 720 300" role="img" aria-label="四棒循環是一個閉環。第一棒把真實搬進模擬(建模):用相機拍照以 3DGS 等技術快速重建場景與物體。第二棒擴增訓練資料:物理引擎負責算得準、世界模型負責多樣性,兩軌並用。第三棒從模擬搬到實機(Sim-to-Real):重點是把力的控制移轉過去。第四棒實機最後一哩:在實機上做人在迴路的強化學習閉環迭代。關鍵是第四棒實機上發生的失敗案例會回流到第一、二棒的模擬器重現並微調參數,於是模擬與實機形成連續循環,而不是模擬練完就一次性丟到實機的單向流程。">
+        <defs><marker id="s2r" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#8a93ad"/></marker>
+          <marker id="s2ro" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#dd5b00"/></marker></defs>
+        <g font-family="sans-serif">
+          <text x="360" y="22" text-anchor="middle" font-size="11" font-weight="800" fill="#1a1a1a">四棒循環(不是單向,而是會回流的閉環)</text>
+          <rect x="40" y="48" width="150" height="80" rx="11" fill="#e6e0f5" stroke="#5645d4" stroke-width="1.7"/>
+          <text x="115" y="72" text-anchor="middle" font-size="9.4" font-weight="800" fill="#3a2a99">① 把真實搬進模擬</text>
+          <text x="115" y="90" text-anchor="middle" font-size="7.6" fill="#5d5b54">建模:相機拍照</text>
+          <text x="115" y="104" text-anchor="middle" font-size="7.6" fill="#5d5b54">3DGS / PhysTwin</text>
+          <text x="115" y="118" text-anchor="middle" font-size="7.6" fill="#5d5b54">NuRec → Isaac Sim</text>
+          <rect x="530" y="48" width="150" height="80" rx="11" fill="#dcecfa" stroke="#0075de" stroke-width="1.7"/>
+          <text x="605" y="72" text-anchor="middle" font-size="9.4" font-weight="800" fill="#005bb0">② 擴增訓練資料</text>
+          <text x="605" y="90" text-anchor="middle" font-size="7.6" fill="#5d5b54">物理引擎(算得準)</text>
+          <text x="605" y="104" text-anchor="middle" font-size="7.6" fill="#5d5b54">+ 世界模型(多樣性)</text>
+          <text x="605" y="118" text-anchor="middle" font-size="7.6" fill="#5d5b54">雙軌並用</text>
+          <rect x="530" y="180" width="150" height="80" rx="11" fill="#fef7d6" stroke="#dd5b00" stroke-width="1.7"/>
+          <text x="605" y="204" text-anchor="middle" font-size="9.4" font-weight="800" fill="#b34700">③ 從模擬搬到實機</text>
+          <text x="605" y="222" text-anchor="middle" font-size="7.6" fill="#5d5b54">Sim-to-Real</text>
+          <text x="605" y="236" text-anchor="middle" font-size="7.6" fill="#5d5b54">最難移轉的是「力」</text>
+          <text x="605" y="250" text-anchor="middle" font-size="7.6" fill="#5d5b54">TDC / 電流反推</text>
+          <rect x="40" y="180" width="150" height="80" rx="11" fill="#d9f3e1" stroke="#1aae39" stroke-width="1.7"/>
+          <text x="115" y="204" text-anchor="middle" font-size="9.4" font-weight="800" fill="#137a29">④ 實機最後一哩</text>
+          <text x="115" y="222" text-anchor="middle" font-size="7.6" fill="#5d5b54">人在迴路閉環</text>
+          <text x="115" y="236" text-anchor="middle" font-size="7.6" fill="#5d5b54">HIL-SERL / RL-100</text>
+          <text x="115" y="250" text-anchor="middle" font-size="7.6" fill="#5d5b54">real→sim→real</text>
+          <line x1="190" y1="80" x2="528" y2="80" stroke="#8a93ad" stroke-width="1.8" marker-end="url(#s2r)"/>
+          <line x1="605" y1="128" x2="605" y2="178" stroke="#8a93ad" stroke-width="1.8" marker-end="url(#s2r)"/>
+          <line x1="530" y1="220" x2="192" y2="220" stroke="#8a93ad" stroke-width="1.8" marker-end="url(#s2r)"/>
+          <path d="M115 180 C 115 155, 115 150, 115 130" fill="none" stroke="#8a93ad" stroke-width="1.8" marker-end="url(#s2r)"/>
+          <path d="M100 258 C 220 300, 470 300, 560 130" fill="none" stroke="#dd5b00" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#s2ro)"/>
+          <text x="330" y="292" font-size="8" font-weight="700" fill="#b34700">↑ 回流:實機失敗案例送回模擬器重現、微調參數,先篩出值得上實機的模型(World Labs real-to-sim-to-real)</text>
+        </g>
+      </svg>
+      <div class="figcap">▲ 全篇最重要的一張圖:四棒不是「模擬練完 → 一次丟上實機」的單向流程,而是<strong>實機的失敗會回流模擬</strong>的閉環。下面四節逐棒拆解。</div>
+    </div>
+  </section>
+
+  <section id="b1">
+    <h2><span class="num">②</span> 第一棒:把真實搬進模擬(建模)</h2>
+    <p>過去要在模擬裡重現一個產線場景,得由工程師用 CAD 逐一建模、再慢慢調光影,換一次線就重做一次。現在改成<strong>用相機拍一拍就快速重建</strong>:</p>
+    <ul>
+      <li><strong>3DGS(3D Gaussian Splatting)</strong>:用大量<strong>半透明彩色小點</strong>拼出如照片般逼真的 3D 場景,重建快、視覺擬真。</li>
+      <li><strong>GSWorld</strong>:把 3DGS 的<strong>擬真視覺</strong>和<strong>物理引擎的碰撞受力</strong>結合起來,讓重建出來的場景能直接拿去訓練,也能用來<strong>重現實機測試的結果</strong>。</li>
+      <li><strong>PhysTwin</strong>:專門處理繩子、布料、紙箱這類<strong>可變形的軟性物體</strong>——透過拉捏它的影片,重建成「<strong>彈簧質點模型(物理)+ 3DGS(外觀)</strong>」,支援即時互動。</li>
+      <li><strong>NVIDIA Omniverse NuRec</strong>:把相機或光達資料重建成 <strong>USD 格式</strong>,直接匯入 <strong>Isaac Sim</strong> 做機器人測試。</li>
+    </ul>
+    <div class="callout tip"><strong>為什麼這一棒重要:</strong>建模變便宜,意味著「<strong>產線換線時,模擬場景也能快速跟著換</strong>」——這是後面三棒能持續運轉的前提。重點不只是「長得像」,而是同時抓住<strong>外觀(給視覺學習)</strong>與<strong>物理(給接觸受力計算)</strong>兩件事。</div>
+  </section>
+
+  <section id="b2">
+    <h2><span class="num">③</span> 第二棒:擴增訓練資料(雙軌)</h2>
+    <p>機器人學習要大量示範資料,但靠人工遙控一筆一筆蒐集太貴。於是分成兩條<strong>互補</strong>的技術路線:</p>
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看完整圖 →</div>
+      <svg viewBox="0 0 720 250" role="img" aria-label="第二棒的雙軌分工。左軌物理引擎負責算得準,代表有開源的 Newton 與 NVIDIA 的 Isaac Lab,能精確計算關節受力與接觸滑動,但需要事先建立並調校場景與材料參數,適合插接頭這類對毫米級接觸極敏感的任務。右軌世界模型負責多樣性:GR00T-Dreams 輸入一張圖與指令、生成影片再倒推動作;WAM 世界動作模型如 GR00T 2 結合預測未來畫面與動作、少量示範微調即可大幅提升成功率,DreamZero 有 140 億參數、支援即時控制與跨任務泛化;另有不生成畫面的輕量派如 Meta 的 V-JEPA 2 與約 1500 萬參數的 LeWorldModel,規劃速度顯著更快。分工原則:力道敏感的接觸交給物理引擎,線材背景光線等多樣性變化交給世界模型大量生成。">
+        <g font-family="sans-serif">
+          <rect x="16" y="20" width="336" height="180" rx="12" fill="#fef7d6" stroke="#dd5b00" stroke-width="1.7"/>
+          <text x="184" y="44" text-anchor="middle" font-size="10" font-weight="800" fill="#b34700">物理引擎 —— 負責「算得準」</text>
+          <text x="184" y="64" text-anchor="middle" font-size="7.6" fill="#37352f">精確算關節受力與接觸滑動</text>
+          <rect x="34" y="78" width="140" height="50" rx="8" fill="#fff" stroke="#dd5b00" stroke-width="1"/><text x="104" y="99" text-anchor="middle" font-size="8.4" font-weight="700" fill="#b34700">Newton(開源)</text><text x="104" y="115" text-anchor="middle" font-size="7" fill="#5d5b54">物理引擎</text>
+          <rect x="190" y="78" width="146" height="50" rx="8" fill="#fff" stroke="#dd5b00" stroke-width="1"/><text x="263" y="99" text-anchor="middle" font-size="8.4" font-weight="700" fill="#b34700">NVIDIA Isaac Lab</text><text x="263" y="115" text-anchor="middle" font-size="7" fill="#5d5b54">訓練環境</text>
+          <text x="184" y="150" text-anchor="middle" font-size="7.4" fill="#5d5b54">代價:需事先建立並調校場景與材料參數</text>
+          <text x="184" y="170" text-anchor="middle" font-size="7.8" font-weight="700" fill="#b34700">擅長:插接頭這類毫米級接觸任務</text>
+          <text x="184" y="188" text-anchor="middle" font-size="7.4" fill="#787671">力道必須算對,不能靠「看起來對」</text>
+          <rect x="368" y="20" width="336" height="180" rx="12" fill="#dcecfa" stroke="#0075de" stroke-width="1.7"/>
+          <text x="536" y="44" text-anchor="middle" font-size="10" font-weight="800" fill="#005bb0">世界模型 —— 負責「多樣性」</text>
+          <rect x="384" y="56" width="304" height="40" rx="7" fill="#fff" stroke="#0075de" stroke-width="1"/><text x="536" y="72" text-anchor="middle" font-size="8" font-weight="700" fill="#005bb0">GR00T-Dreams:一張圖 + 指令 → 生成影片 → 倒推動作</text><text x="536" y="88" text-anchor="middle" font-size="7" fill="#5d5b54">大幅縮短合成資料的製作時間</text>
+          <rect x="384" y="102" width="304" height="40" rx="7" fill="#fff" stroke="#0075de" stroke-width="1"/><text x="536" y="118" text-anchor="middle" font-size="8" font-weight="700" fill="#005bb0">WAM 世界動作模型:GR00T 2 · DreamZero(14B)</text><text x="536" y="134" text-anchor="middle" font-size="7" fill="#5d5b54">預測未來畫面 + 動作;少量微調提升成功率 / 即時控制泛化</text>
+          <rect x="384" y="148" width="304" height="40" rx="7" fill="#fff" stroke="#0075de" stroke-width="1"/><text x="536" y="164" text-anchor="middle" font-size="8" font-weight="700" fill="#005bb0">輕量派(不生成畫面):V-JEPA 2 · LeWorldModel(~15M)</text><text x="536" y="180" text-anchor="middle" font-size="7" fill="#5d5b54">規劃速度顯著快於大型基礎模型</text>
+          <text x="360" y="224" text-anchor="middle" font-size="8.4" font-weight="800" fill="#1a1a1a">分工原則:接觸敏感 → 物理引擎算;視覺/場景/光線多樣性 → 世界模型生</text>
+          <text x="360" y="242" text-anchor="middle" font-size="7.6" fill="#787671">插接頭的「力」交給左軌,線材/背景/光線的「花樣」交給右軌</text>
+        </g>
+      </svg>
+      <div class="figcap">▲ 雙軌不是二選一,而是<strong>各司其職</strong>:物理引擎保證力學算對(慢、要調參),世界模型快速生出大量視覺與場景變化(快、給泛化)。</div>
+    </div>
+    <ul>
+      <li><strong>物理引擎(算得準)</strong>:開源的 <strong>Newton</strong> 與 NVIDIA 的 <strong>Isaac Lab</strong>,能精確算關節受力與接觸滑動,但需要事先建立並調校場景與材料參數。</li>
+      <li><strong>世界模型(多樣性)</strong>:<strong>GR00T-Dreams</strong>(一張圖 + 指令 → 生成影片 → 倒推動作,縮短合成資料製作);<strong>WAM(World Action Model)</strong> 如 GR00T 2(預測未來畫面 + 動作,少量示範微調即大幅提升成功率)與 <strong>DreamZero</strong>(140 億參數,即時控制 + 跨任務泛化);以及<strong>不生成畫面的輕量派</strong>如 Meta <strong>V-JEPA 2</strong> 與約 1,500 萬參數的 <strong>LeWorldModel</strong>(規劃速度顯著更快)。</li>
+    </ul>
+  </section>
+
+  <section id="b3">
+    <h2><span class="num">④</span> 第三棒:從模擬搬到實機(Sim-to-Real)</h2>
+    <p>真正要部署時,最難移轉的不是視覺,而是<strong>「力」的控制</strong>——因為力牽涉真實的摩擦與彈性,模擬值和實機值常對不上。影片給了兩招:</p>
+    <ul>
+      <li><strong>TDC(把力拆成方向 + 大小)</strong>:把施力分成「<strong>方向</strong>(哪裡硬、哪裡軟)」與「<strong>大小</strong>(壓多大)」兩部分。<strong>方向</strong>由幾何決定,可以在模擬中學好、直接移轉;<strong>大小</strong>和實際摩擦彈性有關,交由<strong>現場設定</strong>。等於把「可移轉的」和「必須現場調的」切開,只移轉前者。</li>
+      <li><strong>無力矩感測器的估測</strong>:很多多指靈巧手<strong>沒有力矩感測器</strong>。ByteDance 團隊的做法是事先量測「<strong>馬達電流 ↔ 關節力矩</strong>」的關係,之後就能<strong>直接用電流反推施力</strong>,不必額外裝感測器。</li>
+    </ul>
+    <div class="callout"><strong>一句話:</strong>第三棒的精神是「<strong>只搬能搬的</strong>」——幾何決定、與材料無關的部分(方向)在模擬學;與真實摩擦彈性綁定的部分(大小)留給現場。硬體缺感測器時,就用已知的物理關係(電流→力矩)把缺的量「算回來」。</div>
+  </section>
+
+  <section id="b4">
+    <h2><span class="num">⑤</span> 第四棒:實機上的最後一哩(閉環迭代)</h2>
+    <p>最後一段落差,得在<strong>實機上</strong>補:</p>
+    <ul>
+      <li><strong>HIL-SERL(Human-in-the-Loop)</strong>:讓手臂<strong>直接在實機上做強化學習</strong>,人在旁邊用遙控器<strong>即時修正</strong>錯誤,把修正動作轉成訓練資料——短時間內就能把成功率拉高。</li>
+      <li><strong>RL-100</strong>:結合<strong>模仿學習 + 離線 RL + 線上 RL</strong>,並把模型<strong>壓成單步推論</strong>以滿足控制速度要求(控制迴圈不能等大模型慢慢想)。</li>
+      <li><strong>World Labs(real-to-sim-to-real)</strong>:把實機上發生的<strong>失敗案例送回模擬器</strong>重現、微調參數,在模擬裡<strong>先篩出值得花成本上實機測試的模型</strong>——這一步正式把循環接起來。</li>
+    </ul>
+    <div class="callout tip"><strong>為什麼這一棒改變了心態:</strong>實機不再只是「終點」。實機訓練與失敗案例都會<strong>回流模擬器</strong>,成為下一輪迭代的資料。模擬與實機從「二選一」變成「連續循環」——這也是第 ① 節那張圖裡橘色虛線回流箭頭的意義。</div>
+  </section>
+
+  <section id="takeaways">
+    <h2><span class="num">⑥</span> 三個關鍵 · 關聯 · 來源</h2>
+    <ul>
+      <li><strong>建模越來越便宜</strong>:用 3DGS 拍照重建,產線換線時模擬場景也能快速跟著換。</li>
+      <li><strong>雙軌並用</strong>:世界模型負責視覺與場景的多樣性,<strong>接觸精度仍要仰賴物理引擎</strong>——力道敏感的任務不能靠「看起來對」的生成資料。</li>
+      <li><strong>實機不再只是終點</strong>:實機訓練與失敗案例回流模擬器,成為下一輪的資料;模擬與實機是連續循環,而非二選一。</li>
+    </ul>
+    <div class="callout warn"><strong>怎麼讀這頁:</strong>四棒循環的「骨架」與三個結論是穩健的方法論觀點;但影片點名的<strong>個別專案與數字</strong>(GSWorld、PhysTwin、GR00T-Dreams、DreamZero 14B、LeWorldModel ~15M、RL-100、TDC、NuRec、ByteDance 電流反推等)是<strong>影片所述、未逐一獨立查證</strong>,且這領域 2025–2026 進展極快,名稱與規格可能變動。要引用具體專案時,請回查其原始論文/官方頁。</div>
+    <div class="related">
+      <a href="./jumper-crab-robot.html"><span class="rel-title">Jumper 螃蟹機器人</span><span class="rel-sub">具體案例:RL + MuJoCo 的 sim-to-real 管線(train→play→ONNX→上板)</span></a>
+      <a href="./microduck-biped-rl.html"><span class="rel-title">Microduck</span><span class="rel-sub">具體案例:雙足 RL,MuJoCo + PPO sim2real</span></a>
+      <a href="./machine-skill.html"><span class="rel-title">Machine Skill</span><span class="rel-sub">同脈絡:用真實物理求解器驅動模擬,而非純動畫</span></a>
+      <a href="./index.html"><span class="rel-title">← 回 AI 學習總目錄</span><span class="rel-sub">看看還有哪些主題</span></a>
+    </div>
+    <p class="figcap" style="text-align:left">來源:YouTube《機械手臂研發團隊必看:Sim-to-Real 的四棒循環|Physical AI 概論》(Semi AI Radar,youtube.com/watch?v=XYnyLkFlX50)。本頁為影片內容的繁體中文結構化整理與重畫圖解;底層概念為領域共識,個別專案名稱與參數以影片所述為準、未逐一獨立查證。</p>
+  </section>
+
+
+  <div class="footer">
+    <p>JustKM · AI 學習總目錄 · <a href="./index.html">← 回到 learn</a></p>
+  </div>
+
+</div>
+
+<script>
+  (function() {
+    const KEY = 'justkm-font-scale';
+    const STEP = 0.1, MIN = 0.7, MAX = 1.6, DEFAULT = 1.0;
+    const root = document.documentElement;
+    const valEl = document.getElementById('fa-value');
+    function apply(scale) {
+      scale = Math.max(MIN, Math.min(MAX, scale));
+      scale = Math.round(scale * 100) / 100;
+      root.style.setProperty('--font-scale', scale);
+      valEl.textContent = Math.round(scale * 100) + '%';
+      try { localStorage.setItem(KEY, scale); } catch(e) {}
+    }
+    let saved = DEFAULT;
+    try { const v = localStorage.getItem(KEY); if (v) saved = parseFloat(v) || DEFAULT; } catch(e) {}
+    apply(saved);
+    document.getElementById('fa-dec').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); });
+    document.getElementById('fa-inc').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); });
+    document.getElementById('fa-reset').addEventListener('click', () => apply(DEFAULT));
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === '+' || e.key === '=')) { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '-') { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '0') { e.preventDefault(); apply(DEFAULT); }
+    });
+  })();
+</script>
+
+</body>
+</html>
