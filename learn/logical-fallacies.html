@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>邏輯謬誤完整教學:12 種類型與自我檢查 · JustKM</title>
+  <style>
+    :root {
+      --canvas: #ffffff; --page: #fafaf9; --surface: #f6f5f4;
+      --ink: #1a1a1a; --charcoal: #37352f; --slate: #5d5b54; --steel: #787671; --stone: #a4a097; --muted: #bbb8b1;
+      --hairline: #e5e3df; --hairline-soft: #ede9e4; --hairline-strong: #c8c4be;
+      --primary: #5645d4; --primary-deep: #3a2a99; --on-primary: #ffffff;
+      --navy: #0a1530; --navy-mid: #1a2a52;
+      --link: #0075de;
+      --orange: #dd5b00; --pink: #ff64c8; --purple: #7b3ff2; --teal: #2a9d99; --green: #1aae39; --error: #e03131;
+      --tint-peach: #ffe8d4; --tint-rose: #fde0ec; --tint-mint: #d9f3e1; --tint-lavender: #e6e0f5; --tint-sky: #dcecfa; --tint-yellow: #fef7d6; --tint-gray: #f0eeec;
+      --code-bg: #f6f5f4;
+      --font-scale: 1;
+    }
+    html { font-size: calc(16px * var(--font-scale)); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: "Inter", -apple-system, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      background: var(--page); color: var(--charcoal); line-height: 1.75; min-height: 100vh; padding: 40px 20px 80px; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 980px; margin: 0 auto; }
+    .font-adjuster { position: fixed; top: 16px; right: 16px; z-index: 999; background: var(--canvas); border: 1px solid var(--hairline);
+      border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 4px; box-shadow: 0 4px 14px rgba(16,16,16,0.08); }
+    .font-adjuster button { background: #fff; border: 1px solid var(--hairline); color: var(--charcoal); width: 32px; height: 32px;
+      border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+    .font-adjuster button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .font-adjuster .fa-label { font-size: 0.6875rem; color: var(--stone); margin: 0 4px; letter-spacing: 0.5px; }
+    .font-adjuster .fa-value { font-size: 0.6875rem; color: var(--primary); font-weight: 700; min-width: 36px; text-align: center; font-family: 'SF Mono', monospace; }
+    .back-home { display: inline-block; margin-bottom: 20px; color: var(--primary); text-decoration: none; font-size: 0.875rem;
+      padding: 6px 14px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+    .back-home:hover { border-color: var(--primary); }
+    .hero { background: var(--navy); border-radius: 18px; padding: 40px 36px; margin-bottom: 26px; position: relative; overflow: hidden; box-shadow: 0 12px 30px rgba(10,21,48,0.16); }
+    .hero::after { content: ''; position: absolute; top: 22px; right: 30px; width: 130px; height: 60px;
+      background-image: radial-gradient(circle, #5645d4 6px, transparent 7px), radial-gradient(circle, #dd5b00 6px, transparent 7px), radial-gradient(circle, #2a9d99 6px, transparent 7px), radial-gradient(circle, #f5d75e 6px, transparent 7px);
+      background-position: 0 0, 34px 18px, 68px 2px, 100px 22px; background-repeat: no-repeat; opacity: .9; }
+    .hero h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.6px; margin-bottom: 8px; color: #fff; line-height: 1.3; }
+    .hero .sub { color: #b9c2d6; font-size: 0.9375rem; margin-bottom: 16px; }
+    .badge { display: inline-block; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 20px;
+      padding: 4px 12px; font-size: 0.7rem; color: #e7ebf3; margin-right: 6px; margin-bottom: 6px; }
+    .badge.blue { color: #bcd8ff; border-color: rgba(120,180,255,.4); }
+    .badge.green { color: #b6f0c4; border-color: rgba(60,200,120,.4); }
+    .badge.orange { color: #ffcf9e; border-color: rgba(255,160,80,.4); }
+    .toc { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 14px; padding: 18px 22px; margin-bottom: 26px; box-shadow: 0 1px 3px rgba(16,16,16,0.04); }
+    .toc-title { font-size: 0.72rem; font-weight: 700; color: var(--stone); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 4px; }
+    .toc a { color: var(--slate); text-decoration: none; font-size: 0.8125rem; padding: 5px 10px; border-radius: 7px; transition: all 0.15s; }
+    .toc a:hover { color: var(--primary); background: var(--tint-lavender); }
+    section { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 16px; padding: 28px 32px; margin-bottom: 22px; scroll-margin-top: 20px; box-shadow: 0 1px 3px rgba(16,16,16,0.03); }
+    section h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; letter-spacing: -0.3px; color: var(--ink); }
+    section h2 .num { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 7px; color: #fff; font-size: 0.8125rem; font-weight: 800; background: var(--primary); border-radius: 8px; }
+    section h3 { font-size: 1.0625rem; font-weight: 700; color: var(--primary); margin-top: 24px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+    section h4 { font-size: 0.875rem; font-weight: 700; color: var(--slate); margin-top: 18px; margin-bottom: 6px; }
+    section p { margin-bottom: 10px; color: var(--charcoal); font-size: 0.9rem; }
+    section ul, section ol { padding-left: 22px; margin-bottom: 14px; color: var(--charcoal); font-size: 0.9rem; }
+    section li { margin-bottom: 6px; }
+    section strong { color: var(--ink); }
+    section code { font-family: 'SF Mono', Menlo, monospace; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 0.82rem; }
+    th { text-align: left; background: var(--surface); color: var(--ink); padding: 9px 12px; border: 1px solid var(--hairline); font-weight: 700; overflow-wrap: anywhere; }
+    td { padding: 9px 12px; border: 1px solid var(--hairline); color: var(--slate); vertical-align: top; overflow-wrap: anywhere; }
+    tr:hover td { background: #fbfbfa; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 12px 0 18px; }
+    .table-wrap table { margin: 0; }
+    pre { background: #0d1526; border: 1px solid #22304e; border-radius: 10px; padding: 16px 18px; overflow-x: auto; margin: 10px 0 14px; font-size: 0.76rem; line-height: 1.62; color: #d7deee; font-family: 'SF Mono', Menlo, monospace; }
+    pre .cm { color: #7f8db0; }
+    pre .kw { color: #ffcf9e; }
+    pre .st { color: #b6f0c4; }
+    p code, li code, td code { background: var(--code-bg); border: 1px solid var(--hairline); padding: 1px 5px; border-radius: 4px; font-size: 0.78rem; color: var(--orange); }
+    .fig { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 16px; margin: 16px 0; text-align: center; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .fig svg { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; }
+    .figcap { font-size: 0.72rem; color: var(--stone); margin-top: 8px; text-align: center; }
+    .fig .scroll-hint { display: none; font-size: 0.68rem; color: var(--primary); margin-bottom: 8px; font-weight: 700; }
+    .callout { border-left: 3px solid var(--primary); background: var(--tint-lavender); padding: 13px 16px; border-radius: 0 10px 10px 0; margin: 12px 0 16px; font-size: 0.86rem; color: var(--charcoal); }
+    .callout.tip { border-left-color: var(--green); background: var(--tint-mint); }
+    .callout.warn { border-left-color: var(--orange); background: var(--tint-yellow); }
+    .callout.info { border-left-color: var(--primary); background: var(--tint-lavender); }
+    .callout strong { color: var(--ink); }
+    .footer { text-align: center; color: var(--stone); font-size: 0.75rem; margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--hairline); }
+    .footer a { color: var(--primary); text-decoration: none; }
+    .related { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px 20px; margin: 12px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .related a { color: var(--primary); text-decoration: none; font-size: 0.875rem; padding: 11px 15px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--canvas); transition: all 0.15s; display: block; }
+    .related a:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(86,69,212,0.10); }
+    .related .rel-title { color: var(--ink); font-weight: 700; }
+    .related .rel-sub { color: var(--stone); font-size: 0.75rem; margin-top: 2px; }
+    @media (max-width: 640px) {
+      body { padding: 22px 12px 60px; }
+      .container { max-width: 100%; }
+      section { padding: 20px 15px; }
+      .hero { padding: 26px 18px; }
+      .hero h1 { font-size: 1.18rem; }
+      .hero .sub { font-size: 0.84rem; }
+      section h2 { font-size: 1.12rem; }
+      .related { grid-template-columns: 1fr; }
+      .toc-grid { grid-template-columns: 1fr 1fr; }
+      .hero::after { display: none; }
+      .font-adjuster { top: 8px; right: 8px; padding: 4px 6px; }
+      .font-adjuster button { width: 28px; height: 28px; font-size: 12px; }
+      table { font-size: 0.78rem; }
+      th, td { padding: 7px 9px; }
+      .fig { padding: 10px 8px; }
+      .fig svg { min-width: 560px; }
+      .fig .scroll-hint { display: block; }
+      .table-wrap table { min-width: 540px; }
+      .table-wrap::before { content: "\2190 \5DE6\53F3\6ED1\52D5\770B\5B8C\6574\8868\683C \2192"; display: block; font-size: 0.68rem; color: var(--primary); font-weight: 700; margin-bottom: 6px; }
+    }
+    @media (max-width: 380px) { .toc-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="font-adjuster" role="group" aria-label="字級調整">
+  <button id="fa-dec" title="字級變小 (-)" aria-label="字級變小">A−</button>
+  <span class="fa-label">字級</span>
+  <span class="fa-value" id="fa-value">100%</span>
+  <button id="fa-inc" title="字級變大 (+)" aria-label="字級變大">A+</button>
+  <button id="fa-reset" title="重設 (100%)" aria-label="重設字級" style="font-size:11px;">⟲</button>
+</div>
+
+<div class="container">
+
+  <a class="back-home" href="./index.html">← 回到 AI 學習總目錄</a>
+
+  <div class="hero">
+    <h1>🧩 邏輯謬誤:看起來很對,其實推論有洞</h1>
+    <p class="sub">邏輯謬誤指的是<strong>推論過程有缺陷、表面卻頭頭是道</strong>的論證錯誤。危險的從來不是「結論離譜、推論也離譜」那種(直覺就擋掉了),而是<strong>過程有洞、表面平整</strong>的那種。本頁整理:謬誤錯在<strong>推論而非結論</strong>的核心區分、<strong>形式 vs 非形式</strong>兩大類、從亞里斯多德《辨謬篇》到洛克到當代的研究源流、<strong>最常見的 12 種</strong>(各附定義/機制/一句話識別/示例)、上線前六個自問,以及最容易反過來害到自己的「<strong>謬誤謬誤</strong>」。素材綜合維基百科、史丹佛哲學百科與原典。</p>
+    <div><span class="badge blue">批判思考 · 評估論證 · 寫作/簡報/審查通用</span>
+      <span class="badge green">12 種謬誤 · 定義 + 機制 + 一句話識別</span>
+      <span class="badge orange">推論 ≠ 結論 · 當心反噬的「謬誤謬誤」</span></div>
+  </div>
+
+  <nav class="toc">
+    <div class="toc-title">📑 目錄</div>
+    <div class="toc-grid">
+      <a href="#tldr">⓪ 一句話總結</a>
+      <a href="#where">① 錯在推論,不一定錯在結論</a>
+      <a href="#formal">② 形式 vs 非形式</a>
+      <a href="#history">③ 研究源流:亞里斯多德到洛克</a>
+      <a href="#families">④ 把 12 種分成四家族</a>
+      <a href="#twelve">⑤ 12 種謬誤逐一拆解</a>
+      <a href="#table">⑥ 一句話識別速查表</a>
+      <a href="#checklist">⑦ 上線前六個自問 + 回應原則</a>
+      <a href="#fallacyfallacy">⑧ 謬誤謬誤 · 關聯 · 來源</a>
+    </div>
+  </nav>
+
+  <section id="tldr">
+    <h2><span class="num">⓪</span> 一句話總結</h2>
+    <p><strong>謬誤不是「低級錯誤」,而是一種「看起來很對」的錯誤。</strong>維基百科說得直白:謬誤雖然不正確,通常看起來卻正確,因此能誘使人接受並使用它們。這正是它能在會議室、廣告、社群貼文裡暢行無阻的原因——它騙得過直覺。認得這些錯誤論證的長相,是<strong>看穿話術</strong>的第一步,也是<strong>避免自己成為話術來源</strong>的第一步。</p>
+    <div class="callout info"><strong>它在這份筆記裡的位置:</strong>這是一頁通用的「<strong>批判思考 / 評估論證</strong>」知識——凡是你在寫文案、簡報、提案、成效報告、程式碼審查評論、甚至吵架時,本質上都在「主張某事 + 給一套推論」,而推論就有對錯可言。本頁示例多取自行銷場景(因為來源是行銷取向的整理),但<strong>每一種謬誤都通用</strong>,換成技術評審、投資判斷、日常爭論都成立。</div>
+    <p class="figcap" style="text-align:left">來源:<code>whoops.tw/logical-fallacies</code>(綜合維基百科、史丹佛哲學百科全書、亞里斯多德《辨謬篇》、洛克《人類理解論》)。本頁為該教學的繁體中文重新整理與結構化;已略去原站的行銷顧問/工具推廣段落,聚焦可通用的推理知識。</p>
+  </section>
+
+  <section id="where">
+    <h2><span class="num">①</span> 錯在推論,不一定錯在結論</h2>
+    <p>起點是一個簡單的問題:謬誤到底錯在哪?重點在<strong>推論的過程</strong>,不在結論。兩個要件:第一,出問題的是「怎麼推」;第二,它「看起來像有道理」——這才是危險所在。</p>
+    <p>更關鍵的一步:<strong>犯了謬誤,不代表結論是錯的。</strong>推論有洞,結論仍可能碰巧正確。所以評估一個說法,要把「<strong>結論對不對</strong>」和「<strong>推論通不通</strong>」分成兩欄、分開打分。</p>
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看完整圖 →</div>
+      <svg viewBox="0 0 700 300" role="img" aria-label="推論與結論的 2x2 矩陣。橫軸是結論(左欄錯、右欄對),縱軸是推論(上列通、下列不通)。左上:推論通、結論對,是理想的好論證。右上:推論通但結論錯,通常是某個前提為假。左下:推論不通、結論也錯,殺傷力最小,直覺就擋得掉。右下:推論不通、但結論碰巧對,這是最危險的一格,因為表面平整、讓人把看起來通誤當成真的通,謬誤就住在這裡;同時這也是陷阱,因為你不能因為推論有洞就斷定結論錯。">
+        <g font-family="sans-serif">
+          <text x="350" y="22" text-anchor="middle" font-size="11" font-weight="800" fill="#1a1a1a">把「推論」與「結論」分開評估</text>
+          <text x="40" y="150" text-anchor="middle" font-size="9" font-weight="700" fill="#5d5b54" transform="rotate(-90 40 150)">推論(推得通嗎)</text>
+          <text x="400" y="292" text-anchor="middle" font-size="9" font-weight="700" fill="#5d5b54">結論(對不對)</text>
+          <text x="230" y="52" text-anchor="middle" font-size="8.4" fill="#787671">結論錯</text>
+          <text x="560" y="52" text-anchor="middle" font-size="8.4" fill="#787671">結論對</text>
+          <text x="80" y="104" text-anchor="middle" font-size="8.4" fill="#787671">推論通</text>
+          <text x="80" y="214" text-anchor="middle" font-size="8.4" fill="#787671">推論不通</text>
+          <rect x="110" y="62" width="240" height="90" rx="9" fill="#fef7d6" stroke="#dd5b00" stroke-width="1.4"/>
+          <text x="230" y="98" text-anchor="middle" font-size="9" font-weight="700" fill="#b34700">推論通 · 結論錯</text>
+          <text x="230" y="118" text-anchor="middle" font-size="7.4" fill="#5d5b54">形式有效,但某個前提是假的</text>
+          <text x="230" y="134" text-anchor="middle" font-size="7.4" fill="#5d5b54">(非形式謬誤的典型)</text>
+          <rect x="360" y="62" width="300" height="90" rx="9" fill="#d9f3e1" stroke="#1aae39" stroke-width="1.6"/>
+          <text x="510" y="98" text-anchor="middle" font-size="9" font-weight="800" fill="#137a29">推論通 · 結論對</text>
+          <text x="510" y="118" text-anchor="middle" font-size="7.4" fill="#137a29">理想的好論證:前提真、推論有效</text>
+          <text x="510" y="134" text-anchor="middle" font-size="7.4" fill="#137a29">這才是你要追求的那一格</text>
+          <rect x="110" y="162" width="240" height="98" rx="9" fill="#f0eeec" stroke="#787671" stroke-width="1.2"/>
+          <text x="230" y="198" text-anchor="middle" font-size="9" font-weight="700" fill="#37352f">推論不通 · 結論也錯</text>
+          <text x="230" y="218" text-anchor="middle" font-size="7.4" fill="#5d5b54">殺傷力最小——結論離譜又推得爛,</text>
+          <text x="230" y="234" text-anchor="middle" font-size="7.4" fill="#5d5b54">直覺就擋掉了</text>
+          <rect x="360" y="162" width="300" height="98" rx="9" fill="#fde0ec" stroke="#e03131" stroke-width="2"/>
+          <text x="510" y="194" text-anchor="middle" font-size="9.4" font-weight="800" fill="#c21d1d">⚠ 推論不通 · 結論碰巧對</text>
+          <text x="510" y="214" text-anchor="middle" font-size="7.4" fill="#37352f">最危險:表面平整,大腦把「讀起來通」</text>
+          <text x="510" y="229" text-anchor="middle" font-size="7.4" fill="#37352f">誤判成「推論通」——謬誤就住這裡</text>
+          <text x="510" y="247" text-anchor="middle" font-size="7.2" fill="#c21d1d">也是陷阱:別因推論有洞就斷定結論錯</text>
+        </g>
+      </svg>
+      <div class="figcap">▲ 右下那一格是全篇的樞紐:謬誤之所以有殺傷力,就是因為它「看起來很對」。而同一格也提醒你——<strong>推論有洞 ≠ 結論必錯</strong>(把這兩件事劃等號,就犯了第 ⑧ 節的「謬誤謬誤」)。</div>
+    </div>
+  </section>
+
+  <section id="formal">
+    <h2><span class="num">②</span> 形式 vs 非形式:壞在結構,還是壞在內容</h2>
+    <p>謬誤的第一道分類線,畫在「形式」與「非形式」之間:</p>
+    <ul>
+      <li><strong>形式謬誤</strong>:缺陷在<strong>邏輯結構</strong>——前提與結論之間的關係本身有洞(例如「中詞不周延」「否定前件」)。只要把論證套進符號檢查,就能機械式地判定無效,<strong>跟內容談什麼無關</strong>。形式一壞,前提再真也救不了結論。</li>
+      <li><strong>非形式謬誤</strong>:錯誤來源不在形式,而在<strong>內容與脈絡</strong>。論證可能形式完全有效,卻因為某個前提是假的而不可靠。</li>
+    </ul>
+    <div class="callout tip"><strong>為什麼日常裡「非形式謬誤」才是主戰場:</strong>(1) 日常語言充滿模糊與歧義,缺陷容易藏進句子;(2) 判斷依賴脈絡,同一句話在廣告裡是修辭、在報告裡可能是誤導,<strong>無法用公式一勞永逸地檢查</strong>;(3) 它看起來就是比較對,辨識難度更高。本頁要拆的 12 種,幾乎都是非形式謬誤。</div>
+  </section>
+
+  <section id="history">
+    <h2><span class="num">③</span> 研究源流:從古希臘智者到當代</h2>
+    <p>這門學問比想像中老:</p>
+    <ul>
+      <li><strong>亞里斯多德《辨謬篇》(Sophistical Refutations)</strong>:西方知識傳統裡「謬誤」一詞的源頭。書名原意是「智者式的駁斥」,開篇就點題——要討論那些「<strong>看起來是駁斥、實際上是謬誤</strong>」的論證。真駁斥與假駁斥之間的相似性,正是整個領域的起點。他列了 <strong>13 種</strong>,分兩組:依賴語言的 6 種(歧義、模稜兩可、合、分、重音、表達形式),獨立於語言的 7 種(偶然、絕對與有限定混淆、不知何謂駁斥、後承、<strong>預設結論</strong>、把不是原因的當原因、把多問題併一個)。其中「預設結論」是後文<strong>循環論證</strong>的前身,「把不是原因的當原因」對應<strong>假因謬誤</strong>。</li>
+      <li><strong>亞里斯多德對「智者」的描述</strong>(兩千年後讀來依然精準):智者的技藝是<strong>智慧的表象而非實體</strong>,靠「看起來有智慧、實則不然」的樣貌賺錢。翻成現代話:專業表象不等於真實智慧。</li>
+      <li><strong>十七世紀洛克《人類理解論》</strong>:把人們互相說服的論證分成四種,許多現代「訴諸 X(argumentum ad …)」的名字由此而來——如 <strong>訴諸權威</strong>(ad verecundiam)、<strong>訴諸無知</strong>(ad ignorantiam)等。有趣的是,洛克筆下的 <strong>ad hominem</strong> 原指「用對方自己的原則推出他無法迴避的結論」,屬正當辯術;今天的用法已漂移成「攻擊發言者」。</li>
+    </ul>
+  </section>
+
+  <section id="families">
+    <h2><span class="num">④</span> 把 12 種分成四家族</h2>
+    <p>12 種看似零散,但按「<strong>它用什麼手法讓推論失去支撐</strong>」可歸成四家族,記起來更省力:寫哪類東西,就先想起那一組慣犯。</p>
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看完整圖 →</div>
+      <svg viewBox="0 0 720 250" role="img" aria-label="把 12 種謬誤分成四個家族。家族一,偷換或岔開戰場:稻草人(偷換對方立場)、轉移焦點(拋出不相干話題)、人身攻擊(改打發言者)。家族二,用非證據冒充證據:訴諸權威(專家意見代替證明)、訴諸群眾(人數代替證明)、訴諸情感(情緒代替證據)。家族三,以偏概全與因果錯誤:草率概括(小樣本推全體)、假因(先後或相伴當因果)、挑選性引用(只給有利資料)。家族四,結構與選項錯誤:假兩難(壓縮成二選一)、滑坡(連鎖缺環節證據)、循環論證(結論藏在前提裡)。">
+        <g font-family="sans-serif">
+          <rect x="12" y="16" width="168" height="218" rx="11" fill="#e6e0f5" stroke="#5645d4" stroke-width="1.5"/>
+          <text x="96" y="40" text-anchor="middle" font-size="9" font-weight="800" fill="#3a2a99">① 偷換 / 岔開戰場</text>
+          <text x="96" y="58" text-anchor="middle" font-size="7" fill="#5d5b54">不打原本的論點</text>
+          <rect x="26" y="70" width="140" height="44" rx="7" fill="#fff" stroke="#5645d4" stroke-width="1"/><text x="96" y="90" text-anchor="middle" font-size="8" font-weight="700" fill="#3a2a99">稻草人</text><text x="96" y="104" text-anchor="middle" font-size="6.8" fill="#5d5b54">偷換立場再擊倒</text>
+          <rect x="26" y="120" width="140" height="44" rx="7" fill="#fff" stroke="#5645d4" stroke-width="1"/><text x="96" y="140" text-anchor="middle" font-size="8" font-weight="700" fill="#3a2a99">轉移焦點</text><text x="96" y="154" text-anchor="middle" font-size="6.8" fill="#5d5b54">拋不相干話題帶偏</text>
+          <rect x="26" y="170" width="140" height="44" rx="7" fill="#fff" stroke="#5645d4" stroke-width="1"/><text x="96" y="190" text-anchor="middle" font-size="8" font-weight="700" fill="#3a2a99">人身攻擊</text><text x="96" y="204" text-anchor="middle" font-size="6.8" fill="#5d5b54">改打發言者是誰</text>
+          <rect x="188" y="16" width="168" height="218" rx="11" fill="#dcecfa" stroke="#0075de" stroke-width="1.5"/>
+          <text x="272" y="40" text-anchor="middle" font-size="9" font-weight="800" fill="#005bb0">② 用非證據冒充證據</text>
+          <text x="272" y="58" text-anchor="middle" font-size="7" fill="#5d5b54">把不是證據的放到證據位置</text>
+          <rect x="202" y="70" width="140" height="44" rx="7" fill="#fff" stroke="#0075de" stroke-width="1"/><text x="272" y="90" text-anchor="middle" font-size="8" font-weight="700" fill="#005bb0">訴諸權威</text><text x="272" y="104" text-anchor="middle" font-size="6.8" fill="#5d5b54">專家意見 ≠ 證明</text>
+          <rect x="202" y="120" width="140" height="44" rx="7" fill="#fff" stroke="#0075de" stroke-width="1"/><text x="272" y="140" text-anchor="middle" font-size="8" font-weight="700" fill="#005bb0">訴諸群眾</text><text x="272" y="154" text-anchor="middle" font-size="6.8" fill="#5d5b54">人多 ≠ 對</text>
+          <rect x="202" y="170" width="140" height="44" rx="7" fill="#fff" stroke="#0075de" stroke-width="1"/><text x="272" y="190" text-anchor="middle" font-size="8" font-weight="700" fill="#005bb0">訴諸情感</text><text x="272" y="204" text-anchor="middle" font-size="6.8" fill="#5d5b54">情緒繞過證據</text>
+          <rect x="364" y="16" width="168" height="218" rx="11" fill="#d9f3e1" stroke="#1aae39" stroke-width="1.5"/>
+          <text x="448" y="40" text-anchor="middle" font-size="9" font-weight="800" fill="#137a29">③ 以偏概全 / 因果錯</text>
+          <text x="448" y="58" text-anchor="middle" font-size="7" fill="#5d5b54">資料與因果的跳接</text>
+          <rect x="378" y="70" width="140" height="44" rx="7" fill="#fff" stroke="#1aae39" stroke-width="1"/><text x="448" y="90" text-anchor="middle" font-size="8" font-weight="700" fill="#137a29">草率概括</text><text x="448" y="104" text-anchor="middle" font-size="6.8" fill="#5d5b54">小樣本推全體</text>
+          <rect x="378" y="120" width="140" height="44" rx="7" fill="#fff" stroke="#1aae39" stroke-width="1"/><text x="448" y="140" text-anchor="middle" font-size="8" font-weight="700" fill="#137a29">假因謬誤</text><text x="448" y="154" text-anchor="middle" font-size="6.8" fill="#5d5b54">先後/相伴當因果</text>
+          <rect x="378" y="170" width="140" height="44" rx="7" fill="#fff" stroke="#1aae39" stroke-width="1"/><text x="448" y="190" text-anchor="middle" font-size="8" font-weight="700" fill="#137a29">挑選性引用</text><text x="448" y="204" text-anchor="middle" font-size="6.8" fill="#5d5b54">只給有利的一半</text>
+          <rect x="540" y="16" width="168" height="218" rx="11" fill="#fef7d6" stroke="#dd5b00" stroke-width="1.5"/>
+          <text x="624" y="40" text-anchor="middle" font-size="9" font-weight="800" fill="#b34700">④ 結構 / 選項錯</text>
+          <text x="624" y="58" text-anchor="middle" font-size="7" fill="#5d5b54">把論證的骨架做壞</text>
+          <rect x="554" y="70" width="140" height="44" rx="7" fill="#fff" stroke="#dd5b00" stroke-width="1"/><text x="624" y="90" text-anchor="middle" font-size="8" font-weight="700" fill="#b34700">假兩難</text><text x="624" y="104" text-anchor="middle" font-size="6.8" fill="#5d5b54">壓縮成二選一</text>
+          <rect x="554" y="120" width="140" height="44" rx="7" fill="#fff" stroke="#dd5b00" stroke-width="1"/><text x="624" y="140" text-anchor="middle" font-size="8" font-weight="700" fill="#b34700">滑坡謬誤</text><text x="624" y="154" text-anchor="middle" font-size="6.8" fill="#5d5b54">連鎖缺環節證據</text>
+          <rect x="554" y="170" width="140" height="44" rx="7" fill="#fff" stroke="#dd5b00" stroke-width="1"/><text x="624" y="190" text-anchor="middle" font-size="8" font-weight="700" fill="#b34700">循環論證</text><text x="624" y="204" text-anchor="middle" font-size="6.8" fill="#5d5b54">結論躲在前提裡</text>
+        </g>
+      </svg>
+      <div class="figcap">▲ 四家族只是記憶的鷹架,邊界並非絕對(人身攻擊也可看成一種轉移,訴諸恐懼橫跨情感與滑坡)。重點是抓住各家族「<strong>讓推論失去支撐</strong>」的共同手法。</div>
+    </div>
+  </section>
+
+  <section id="twelve">
+    <h2><span class="num">⑤</span> 12 種謬誤逐一拆解</h2>
+    <p>每一種的結構相同:<strong>定義 → 犯錯機制 → 一句話識別 → 示例</strong>。示例皆為虛構示意、不指涉真實對象;你可以拿自家的文案、簡報、報告來對照。</p>
+
+    <h3>1. 稻草人(Straw Man):打倒一個不是對方的立場</h3>
+    <p><strong>定義:</strong>反駁一個與實際討論不同的論證,而且不承認或不察覺兩者的差別。操作分兩步:先暗中把對手主張換成一個更極端的版本,再打倒這個假版本,製造「已駁倒對方」的假象。</p>
+    <p><strong>機制:</strong>簡化版與極端版確實比原版好打。對手說「預算應按效益分配」,你換成「他主張砍掉所有品牌廣告」再攻擊其魯莽,聽起來就像贏了。被塞話的人得先花力氣澄清「我沒這樣說」,節奏整個被打亂。</p>
+    <p><strong>示例:</strong>「某廠牌說他們走平價路線,但一分錢一分貨,便宜貨你能放心嗎?」——對手講的是性價比,卻被換成「品質堪慮的便宜貨」。</p>
+    <div class="callout"><strong>一句話識別:</strong>我反駁的,是他真的說過的話嗎?<strong>回應法:</strong>先用自己的話復述對方論證,復述到對方點頭為止,再開始反駁。</div>
+
+    <h3>2. 人身攻擊(Ad Hominem):批評說話的人,不批評他說的話</h3>
+    <p><strong>定義:</strong>攻擊發言者的品格、動機或個人屬性,而不處理論證的實質。效果來自「轉移」:挑一個與論點無關、但情緒能量高的個人特質放大,讓真正的辯論沒發生。</p>
+    <p><strong>機制:</strong>注意它<strong>不等於侮辱</strong>——只要攻擊的是論證而非人,語氣再衝也不算;反過來語氣再客氣,只要火力集中在「你是誰」而非「你說了什麼」,照樣成立。它也常被誤用成萬用擋箭牌:被指出錯誤的人喊一聲「你人身攻擊」,話題就從錯誤本身移開。</p>
+    <p><strong>示例:</strong>「這則負評明顯是同行惡意操作,大家自行判斷。」——就算他真是同行,產品問題要嘛存在要嘛不存在,不因留言者動機而改變。</p>
+    <div class="callout"><strong>一句話識別:</strong>這跟「他是誰」有關係嗎?<strong>回應法:</strong>把「誰說的」與「說了什麼」分兩欄;身分可當查證動機的線索,不能當否定論點的理由。</div>
+
+    <h3>3. 訴諸權威(Appeal to Authority):專家說了,不等於證明了</h3>
+    <p><strong>定義:</strong>把權威人士的意見當作支持論證的證據。它是一條<strong>光譜、不是開關</strong>:當權威真實、相關且被普遍接受時,它是務實可靠的求知途徑;但也可能是很弱的論證甚至徹底謬誤。</p>
+    <p><strong>機制(實用判準):</strong>當議題<strong>有爭議、權威們意見分歧</strong>時,只挑其中一部分權威當靠山,就越線了。</p>
+    <p><strong>示例:</strong>「某大學教授都說我們的保健品有效,還需要什麼證據?」——把「意見」升級成「證明」,就是越線那一步。</p>
+    <div class="callout"><strong>一句話識別:</strong>三問——他是這領域的權威嗎(演員不是醫師)?其他專家怎麼說(分裂了嗎)?引用的是意見,還是被偽裝成意見的證明?</div>
+
+    <h3>4. 假兩難(False Dilemma):把光譜壓縮成二選一</h3>
+    <p><strong>定義:</strong>論證建立在「錯誤限制選項」的前提上——斷言「多個選項中必有一真」,實際上排除了可行的替代方案。更刁的版本是挑兩個「可能都錯」的選項,包裝成「必有一真」逼你背書。</p>
+    <p><strong>機制:</strong>二選一迫使決策、擠掉思考餘裕。</p>
+    <p><strong>示例:</strong>「要嘛現在就升級,要嘛等著被對手超越。」——排除了延後評估、局部升級、先試用等所有中間選項。(限時限量本身是正當商業設計,把「現在買或損失」講成唯二因果路徑才是謬誤。)</p>
+    <div class="callout"><strong>一句話識別:</strong>聽到「不 A 就 B」,先問——這兩個選項真的互斥嗎?中間還有什麼被省略了?把省略的選項列回白板,論證力道通常就消退。</div>
+
+    <h3>5. 滑坡(Slippery Slope):一步推到世界末日</h3>
+    <p><strong>定義:</strong>拒絕某行動,理由是它會引發連鎖反應、最終導向有害結局。<strong>注意:滑坡並非必然是謬誤</strong>——強度取決於「那一小步是否真的可能導致那個後果」。每一環都有證據時是合理的風險論證;環與環靠想像黏合時才是謬誤。</p>
+    <p><strong>機制:</strong>常被當恐嚇手段,把後果誇大以嚇住聽者。</p>
+    <p><strong>示例:</strong>「現在不換機,明年系統崩潰時客戶全跑光。」——從「延後換機」到「客戶全跑光」之間每一環都需要自己的證據,例句一環都沒給,只給了一個懸崖。</p>
+    <div class="callout"><strong>一句話識別:</strong>把滑坡攤成鏈條逐環檢查——每個「所以」之間有數據/先例嗎?中間有沒有煞車機制(契約、檢查點、分階段)?</div>
+
+    <h3>6. 草率概括(Hasty Generalization):三個樣本就下全稱結論</h3>
+    <p><strong>定義:</strong>只根據一個或少數幾個實例,就對全體下結論(「跳到結論」)。經典例子是白天鵝:只看過白天鵝就斷言「所有天鵝都是白的」,破綻要等有人看見黑天鵝才顯形。</p>
+    <p><strong>機制:</strong>「小樣本大結論」——三位受訪者就宣布「年輕世代都在意永續」,一次客訴就斷定「這批貨全有問題」。</p>
+    <p><strong>示例:</strong>「我們的客戶都說讚」——被展示的「都」是誰篩的?沒被展示的評價去哪了?</p>
+    <div class="callout"><strong>一句話識別:</strong>三連問——樣本多大?怎麼抽的?反例在哪?修正第一步是把量詞講誠實:「我們訪談的三位客戶都說讚」不動聽,但站得住。</div>
+
+    <h3>7. 假因(Post Hoc):把先後順序當成因果</h3>
+    <p><strong>定義:</strong><em>post hoc ergo propter hoc</em>(「在這之後,所以因為這」):因為 Y 接在 X 之後發生,就斷定 Y 是 X 造成的。單憑時間先後無法建立因果。孿生兄弟 <em>cum hoc</em>(同時發生)就是你更熟的「<strong>相關不等於因果</strong>」。</p>
+    <p><strong>機制:</strong>成效歸因重災區——把功勞掛到第一個時間吻合的變數上,最省事也最容易錯。</p>
+    <p><strong>示例:</strong>「四月換新首頁、五月流量成長三成,證明新首頁有效。」——五月同時還發生了:媒體報導、對手漲價、產業旺季、演算法更新。</p>
+    <div class="callout"><strong>一句話識別:</strong>遇到因果宣稱,先列其他候選解釋(季節性、同期活動、演算法變動、樣本波動),再看對方排除了幾個。能做對照就做對照,不能就把「證明」降級為「可能相關」。</div>
+
+    <h3>8. 訴諸群眾(Ad Populum):大家都買,不等於值得買</h3>
+    <p><strong>定義:</strong>因為「據稱很多人這樣想」,就主張某宣稱是真的、好的或對的。它與訴諸權威<strong>同構</strong>,差別只在援引的是流行意見/常識,而非特定權威。</p>
+    <p><strong>機制:</strong>把「人數」放進「證據」的位置。銷量至多支持「很多人買了」,不能單獨證明品質,更不能推出「你也應該買」。</p>
+    <p><strong>示例:</strong>「十萬人都不會錯」——把讀者的判斷外包給群眾。而「累積十萬會員」只是事實陳述。</p>
+    <div class="callout"><strong>一句話識別:</strong>數字是真的嗎(虛構暢銷是詐欺,不是謬誤)?數字與結論的關聯是什麼?「很多人做」與「這對你是對的」之間,有沒有被跳過的環節?</div>
+
+    <h3>9. 訴諸情感(Appeal to Emotion):用情緒繞過證據</h3>
+    <p><strong>定義:</strong>操弄接收者情緒以贏得論證,尤其在缺乏事實證據時。它是一個家族(訴諸恐懼、憐憫、奉承、怨恨、一廂情願…)。<strong>界線很精確:</strong>只有當被引發的情緒<strong>與結論真假無關</strong>、並讓人分心於理性考量前提時,才是謬誤。</p>
+    <p><strong>機制:</strong>情感本是內容的正當工具(公益募款讓你看見處境、資安文案讓你想像代價)——謬誤發生在情緒被拿來<strong>取代</strong>證據的時刻。</p>
+    <p><strong>示例:</strong>照片裡的孩子很令人心疼,但捐款是否真正幫到孩子,需要的是財報與計畫,不是更多眼淚。</p>
+    <div class="callout"><strong>一句話識別:</strong>把文案裡的情緒字詞劃掉,看剩下的句子還主張了什麼。若剩下空無一物,整段就是用情緒冒充論證。</div>
+
+    <h3>10. 循環論證(Begging the Question):結論躲在前提裡</h3>
+    <p><strong>定義:</strong>傳統名稱「乞題 / 預設結論」——前提未經支持就預先假定了結論。它的氣質與眾不同:不激烈、不訴諸情緒、看起來甚至很「順」,你繞一圈回到原點卻感覺走完了論證。</p>
+    <p><strong>機制:</strong>「順」本身就是障眼法——大腦把「讀起來通」誤判成「推論通」。</p>
+    <p><strong>示例:</strong>「我們的產品是市場上最好的,因為沒有其他產品比得上。」/「專家推薦的牌子,就是值得信賴的牌子。」(為何信專家?因為值得信賴;為何值得信賴?因為專家推薦。)</p>
+    <div class="callout"><strong>一句話識別:</strong>把結論遮住,只看前提——前提單獨讀還站得住嗎?若前提的可信度需要結論成立才成立,這個圈就是封閉的,圈內沒有新增任何資訊。(註:英文 <em>beg the question</em> 在日常英語常被誤用成「引出了問題」,與邏輯用法不同。)</div>
+
+    <h3>11. 轉移焦點(Red Herring):把討論帶離主線</h3>
+    <p><strong>定義:</strong>「紅鯡魚」——某種誤導/使人分心的東西,讓人離開重要問題。典故:1807 年論戰者科貝特講他用氣味濃烈的煙燻鯡魚把追兔的獵犬引開;兔子是正題,鯡魚是岔路,獵犬是被帶偏的討論。</p>
+    <p><strong>機制:</strong>它未必否認問題存在,只是確保問題不被討論。</p>
+    <p><strong>示例:</strong>被問「退款流程為什麼拖這麼久」,回答「我們今年拿到三個服務獎」;被問「這成分安全嗎」,回答「競品去年也出過事」。</p>
+    <div class="callout"><strong>一句話識別:</strong>把原始問題寫下來、貼在回應旁逐句比對——回應的每一句是在回答這個問題,還是另一個問題?寫聲明時,給每段標上它實際回答的問題,答非所問的段落讀者會替你標出來。</div>
+
+    <h3>12. 挑選性引用(Cherry Picking):只給你看對我有利的資料</h3>
+    <p><strong>定義:</strong>從可得資料中只挑最有利的項目(學術名稱:<strong>報導偏誤</strong>,選擇性壓抑證據)。完整形態:聚焦支持既有立場的個別數據/個案/軼事,同時刻意忽略大量可能牴觸的相似資料。</p>
+    <p><strong>機制:</strong>它<strong>不必然說謊</strong>——每一項單獨看都是真的、可驗證的,它只是安排你只看見某一面。被隱藏的那一面(失敗率、退貨率、不顯著的測試、下滑的曲線)才是做合理判斷所需的另一半事實。</p>
+    <p><strong>示例:</strong>案例頁只放成功案例,見證影片只剪五星好評,A/B 測試只報顯著的那一組。</p>
+    <div class="callout"><strong>一句話識別:</strong>只有一個問題——<strong>沒被展示的資料長什麼樣?</strong>見證是誰篩的、標準是什麼、完整分布如何、被排除的案例有無共同點。主動揭露挑選條件,才不會讓有利材料被誤當成全部材料。</div>
+  </section>
+
+  <section id="table">
+    <h2><span class="num">⑥</span> 一句話識別速查表</h2>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>謬誤</th><th>犯錯機制</th><th>一句話識別</th></tr></thead>
+      <tbody>
+        <tr><td>稻草人</td><td>偷換對方立場再擊倒</td><td>我反駁的是他真的說過的話嗎?</td></tr>
+        <tr><td>人身攻擊</td><td>攻擊發言者以迴避論點</td><td>這跟他是誰有關係嗎?</td></tr>
+        <tr><td>訴諸權威</td><td>以權威意見取代證明</td><td>他是這領域的權威嗎?其他專家怎麼說?</td></tr>
+        <tr><td>假兩難</td><td>壓縮選項成二選一</td><td>第三個選項去哪了?</td></tr>
+        <tr><td>滑坡</td><td>連鎖推論缺環節證據</td><td>每一環之間有數據/煞車機制嗎?</td></tr>
+        <tr><td>草率概括</td><td>小樣本推全體</td><td>樣本多大?怎麼抽的?反例在哪?</td></tr>
+        <tr><td>假因</td><td>把先後/相伴當因果</td><td>還有哪些候選解釋沒被排除?</td></tr>
+        <tr><td>訴諸群眾</td><td>把人數放進證據位置</td><td>人多能證明「對你是對的」嗎?</td></tr>
+        <tr><td>訴諸情感</td><td>情緒取代證據</td><td>劃掉情緒字詞後還剩什麼主張?</td></tr>
+        <tr><td>循環論證</td><td>結論躲在前提裡</td><td>遮住結論,前提單獨還站得住嗎?</td></tr>
+        <tr><td>轉移焦點</td><td>拋不相干話題帶偏</td><td>這一句在回答原問題嗎?</td></tr>
+        <tr><td>挑選性引用</td><td>只給有利的一半</td><td>沒被展示的資料長什麼樣?</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section id="checklist">
+    <h2><span class="num">⑦</span> 上線前六個自問 + 回應原則</h2>
+    <p>把 12 種壓縮成一份清單。任何對外文件(文案、聲明、報告、評審意見)送出前過一遍:</p>
+    <ol>
+      <li>我引用的<strong>數字有來源</strong>嗎?樣本多大、怎麼抽的、反例找過了嗎?(草率概括/挑選性引用)</li>
+      <li>我有沒有把對手/反方的立場,換成<strong>比較好打倒</strong>的版本?(稻草人)</li>
+      <li>我的結論是從前提<strong>推出來</strong>的,還是已經<strong>躲在前提裡</strong>?(循環論證)</li>
+      <li>我訴諸的是<strong>證據</strong>,還是身分、人數或情緒?(人身攻擊/訴諸權威/群眾/情感)</li>
+      <li>拿掉<strong>情感字詞與修辭</strong>之後,這段話還剩下什麼主張?(訴諸情感)</li>
+      <li>這個宣稱放到<strong>審查與他人檢驗</strong>之下,站得住嗎?</li>
+    </ol>
+    <p><strong>面對別人的謬誤,回應的品質決定你站在論證哪一側:</strong></p>
+    <ul>
+      <li><strong>先復述對方的論證</strong>,復述到對方同意為止——同時防稻草人與誤解。</li>
+      <li><strong>指出推論的缺口,而非貼標籤</strong>——甩出「你這是稻草人」常讓討論變成互貼標籤;把缺口講清楚(「你反駁的版本與他原文差在哪」)才有推進。</li>
+      <li><strong>把結論與推論分開評估</strong>——對方推論錯了,結論仍可能對;你反駁的是路,不是終點。</li>
+    </ul>
+  </section>
+
+  <section id="fallacyfallacy">
+    <h2><span class="num">⑧</span> 謬誤謬誤 · 關聯 · 來源</h2>
+    <div class="callout warn"><strong>最容易反噬自己的一個:謬誤謬誤(fallacy fallacy / 訴諸邏輯)。</strong>它主張「既然論證含有謬誤,其結論必然為假」——這本身是一種<strong>形式謬誤</strong>:推論壞掉,結論仍可能碰巧為真。所以正確的收尾<strong>不是</strong>「你犯了 X 謬誤,所以你錯了」,<strong>而是</strong>「這個推論支撐不了這個結論,結論本身還需要別的證據」。留這句餘地,你的論證信用才算完整。</div>
+    <ul>
+      <li><strong>一句話</strong>:謬誤錯在推論、不一定錯在結論;先分「形式/非形式」,再用四家族記住 12 種,靠「一句話識別」當場抓,最後別忘了「指出謬誤 ≠ 贏得論證」。</li>
+      <li><strong>最實用的三個動作</strong>:復述對方到點頭、把結論與推論分兩欄、問「沒被展示的資料長什麼樣」。</li>
+      <li><strong>延伸對照</strong>:謬誤處理「推論站不站得住」,和「說服心理學 / 怎麼讓人點頭」是不同維度——兩者常被混在一起,但一個講<strong>對不對</strong>、一個講<strong>有沒有效</strong>。</li>
+    </ul>
+    <div class="related">
+      <a href="./index.html"><span class="rel-title">← 回 AI 學習總目錄</span><span class="rel-sub">看看還有哪些主題</span></a>
+      <a href="./reverse-engineering.html"><span class="rel-title">逆向工程入門</span><span class="rel-sub">同屬「拆解表象、追問底層如何成立」的思維訓練</span></a>
+      <a href="./rust-anything.html"><span class="rel-title">Rust Anything</span><span class="rel-sub">工程版的同一精神:別把「看起來通過」當成「真的正確」</span></a>
+      <a href="./sop-md.html"><span class="rel-title">SOP.md</span><span class="rel-sub">用可驗證的契約,讓長流程的每一步都「推得住」</span></a>
+    </div>
+    <p class="figcap" style="text-align:left">來源:<code>whoops.tw/logical-fallacies</code>(該頁綜合維基百科、史丹佛哲學百科全書、亞里斯多德《辨謬篇》英譯、洛克《人類理解論》)。本頁為該教學的繁體中文重新整理與結構化(四家族分組、兩張圖、速查表為本站編排),示例沿用原文的虛構示意、不指涉真實對象;原站的行銷顧問與工具推廣段落未收錄。</p>
+  </section>
+
+
+  <div class="footer">
+    <p>JustKM · AI 學習總目錄 · <a href="./index.html">← 回到 learn</a></p>
+  </div>
+
+</div>
+
+<script>
+  (function() {
+    const KEY = 'justkm-font-scale';
+    const STEP = 0.1, MIN = 0.7, MAX = 1.6, DEFAULT = 1.0;
+    const root = document.documentElement;
+    const valEl = document.getElementById('fa-value');
+    function apply(scale) {
+      scale = Math.max(MIN, Math.min(MAX, scale));
+      scale = Math.round(scale * 100) / 100;
+      root.style.setProperty('--font-scale', scale);
+      valEl.textContent = Math.round(scale * 100) + '%';
+      try { localStorage.setItem(KEY, scale); } catch(e) {}
+    }
+    let saved = DEFAULT;
+    try { const v = localStorage.getItem(KEY); if (v) saved = parseFloat(v) || DEFAULT; } catch(e) {}
+    apply(saved);
+    document.getElementById('fa-dec').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); });
+    document.getElementById('fa-inc').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); });
+    document.getElementById('fa-reset').addEventListener('click', () => apply(DEFAULT));
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === '+' || e.key === '=')) { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '-') { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '0') { e.preventDefault(); apply(DEFAULT); }
+    });
+  })();
+</script>
+
+</body>
+</html>
