@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>ARIS：讓 Claude Code 在你睡覺時做研究 · JustKM</title>
+  <style>
+    :root {
+      --canvas: #ffffff; --page: #fafaf9; --surface: #f6f5f4;
+      --ink: #1a1a1a; --charcoal: #37352f; --slate: #5d5b54; --steel: #787671; --stone: #a4a097; --muted: #bbb8b1;
+      --hairline: #e5e3df; --hairline-soft: #ede9e4; --hairline-strong: #c8c4be;
+      --primary: #5645d4; --primary-deep: #3a2a99; --on-primary: #ffffff;
+      --navy: #0a1530; --navy-mid: #1a2a52;
+      --link: #0075de;
+      --orange: #dd5b00; --pink: #ff64c8; --purple: #7b3ff2; --teal: #2a9d99; --green: #1aae39; --error: #e03131;
+      --tint-peach: #ffe8d4; --tint-rose: #fde0ec; --tint-mint: #d9f3e1; --tint-lavender: #e6e0f5; --tint-sky: #dcecfa; --tint-yellow: #fef7d6; --tint-gray: #f0eeec;
+      --code-bg: #f6f5f4;
+      --font-scale: 1;
+    }
+    html { font-size: calc(16px * var(--font-scale)); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: "Inter", -apple-system, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      background: var(--page); color: var(--charcoal); line-height: 1.75; min-height: 100vh; padding: 40px 20px 80px; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 980px; margin: 0 auto; }
+
+    .font-adjuster { position: fixed; top: 16px; right: 16px; z-index: 999; background: var(--canvas); border: 1px solid var(--hairline);
+      border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 4px; box-shadow: 0 4px 14px rgba(16,16,16,0.08); }
+    .font-adjuster button { background: #fff; border: 1px solid var(--hairline); color: var(--charcoal); width: 32px; height: 32px;
+      border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+    .font-adjuster button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .font-adjuster .fa-label { font-size: 0.6875rem; color: var(--stone); margin: 0 4px; letter-spacing: 0.5px; }
+    .font-adjuster .fa-value { font-size: 0.6875rem; color: var(--primary); font-weight: 700; min-width: 36px; text-align: center; font-family: 'SF Mono', monospace; }
+
+    .back-home { display: inline-block; margin-bottom: 20px; color: var(--primary); text-decoration: none; font-size: 0.875rem;
+      padding: 6px 14px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+    .back-home:hover { border-color: var(--primary); }
+
+    .hero { background: var(--navy); border-radius: 18px; padding: 40px 36px; margin-bottom: 26px; position: relative; overflow: hidden;
+      box-shadow: 0 12px 30px rgba(10,21,48,0.16); }
+    .hero::after { content: ''; position: absolute; top: 22px; right: 30px; width: 130px; height: 60px;
+      background-image: radial-gradient(circle, #ff64c8 6px, transparent 7px), radial-gradient(circle, #f5d75e 6px, transparent 7px), radial-gradient(circle, #2a9d99 6px, transparent 7px), radial-gradient(circle, #7b3ff2 6px, transparent 7px);
+      background-position: 0 0, 34px 18px, 68px 2px, 100px 22px; background-repeat: no-repeat; opacity: .9; }
+    .hero h1 { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.6px; margin-bottom: 8px; color: #fff; line-height: 1.3; }
+    .hero .sub { color: #b9c2d6; font-size: 0.9375rem; margin-bottom: 16px; }
+    .badge { display: inline-block; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 20px;
+      padding: 4px 12px; font-size: 0.7rem; color: #e7ebf3; margin-right: 6px; margin-bottom: 6px; }
+    .badge.blue { color: #bcd8ff; border-color: rgba(120,180,255,.4); }
+    .badge.green { color: #b6f0c4; border-color: rgba(60,200,120,.4); }
+    .badge.orange { color: #ffcf9e; border-color: rgba(255,160,80,.4); }
+    .badge.teal { color: #9ee8e4; border-color: rgba(42,157,153,.45); }
+
+    .toc { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 14px; padding: 18px 22px; margin-bottom: 26px; box-shadow: 0 1px 3px rgba(16,16,16,0.04); }
+    .toc-title { font-size: 0.72rem; font-weight: 700; color: var(--stone); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 4px; }
+    .toc a { color: var(--slate); text-decoration: none; font-size: 0.8125rem; padding: 5px 10px; border-radius: 7px; transition: all 0.15s; }
+    .toc a:hover { color: var(--primary); background: var(--tint-lavender); }
+
+    section { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 16px; padding: 28px 32px; margin-bottom: 22px; scroll-margin-top: 20px; box-shadow: 0 1px 3px rgba(16,16,16,0.03); }
+    section h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; letter-spacing: -0.3px; color: var(--ink); }
+    section h2 .num { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 7px;
+      color: #fff; font-size: 0.8125rem; font-weight: 800; background: var(--primary); border-radius: 8px; flex: none; align-self: flex-start; margin-top: 2px; }
+    section h3 { font-size: 1.0625rem; font-weight: 700; color: var(--primary); margin-top: 24px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+    section h4 { font-size: 0.875rem; font-weight: 700; color: var(--slate); margin-top: 18px; margin-bottom: 6px; }
+    section p { margin-bottom: 10px; color: var(--charcoal); font-size: 0.9rem; }
+    section ul, section ol { padding-left: 22px; margin-bottom: 14px; color: var(--charcoal); font-size: 0.9rem; }
+    section li { margin-bottom: 6px; }
+    section strong { color: var(--ink); }
+    section code { font-family: 'SF Mono', Menlo, monospace; }
+    section a { color: var(--link); }
+
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 0.82rem; }
+    th { text-align: left; background: var(--surface); color: var(--ink); padding: 9px 12px; border: 1px solid var(--hairline); font-weight: 700; overflow-wrap: anywhere; }
+    td { padding: 9px 12px; border: 1px solid var(--hairline); color: var(--slate); vertical-align: top; overflow-wrap: anywhere; }
+    tr:hover td { background: #fbfbfa; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 12px 0 18px; }
+    .table-wrap table { margin: 0; }
+
+    pre { background: var(--code-bg); border: 1px solid var(--hairline); border-radius: 10px; padding: 14px 16px; overflow-x: auto; margin: 10px 0 14px; font-size: 0.78125rem; line-height: 1.6; }
+    p code, li code, td code { background: var(--code-bg); border: 1px solid var(--hairline); padding: 1px 5px; border-radius: 4px; font-size: 0.78rem; color: var(--orange); }
+
+    .fig { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 16px; margin: 16px 0; text-align: center; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .fig svg { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; }
+    .figcap { font-size: 0.72rem; color: var(--stone); margin-top: 8px; text-align: center; }
+    .fig .scroll-hint { display: none; font-size: 0.68rem; color: var(--primary); margin-bottom: 8px; font-weight: 700; }
+
+    .callout { border-left: 3px solid var(--primary); background: var(--tint-lavender); padding: 13px 16px; border-radius: 0 10px 10px 0; margin: 12px 0 16px; font-size: 0.86rem; color: var(--charcoal); }
+    .callout.tip { border-left-color: var(--green); background: var(--tint-mint); }
+    .callout.warn { border-left-color: var(--orange); background: var(--tint-yellow); }
+    .callout.info { border-left-color: var(--primary); background: var(--tint-lavender); }
+    .callout strong { color: var(--ink); }
+
+    .footer { text-align: center; color: var(--stone); font-size: 0.75rem; margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--hairline); }
+    .footer a { color: var(--primary); text-decoration: none; }
+
+    .related { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px 20px; margin: 12px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .related a { color: var(--primary); text-decoration: none; font-size: 0.875rem; padding: 11px 15px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--canvas); transition: all 0.15s; display: block; }
+    .related a:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(86,69,212,0.10); }
+    .related .rel-title { color: var(--ink); font-weight: 700; }
+    .related .rel-sub { color: var(--stone); font-size: 0.75rem; margin-top: 2px; }
+
+    @media (max-width: 640px) {
+      body { padding: 22px 12px 60px; }
+      .container { max-width: 100%; }
+      section { padding: 20px 15px; }
+      .hero { padding: 26px 18px; }
+      .hero h1 { font-size: 1.22rem; }
+      .hero .sub { font-size: 0.84rem; }
+      section h2 { font-size: 1.12rem; }
+      .related { grid-template-columns: 1fr; }
+      .toc-grid { grid-template-columns: 1fr 1fr; }
+      .hero::after { display: none; }
+      .font-adjuster { top: 8px; right: 8px; padding: 4px 6px; }
+      .font-adjuster button { width: 28px; height: 28px; font-size: 12px; }
+      table { font-size: 0.78rem; }
+      th, td { padding: 7px 9px; }
+      .fig { padding: 10px 8px; }
+      .fig svg { min-width: 560px; }
+      .fig .scroll-hint { display: block; }
+      .table-wrap table { min-width: 540px; }
+      .table-wrap::before { content: "\2190 \5DE6\53F3\6ED1\52D5\770B\5B8C\6574\8868\683C \2192"; display: block; font-size: 0.68rem; color: var(--primary); font-weight: 700; margin-bottom: 6px; }
+    }
+    @media (max-width: 380px) { .toc-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="font-adjuster" role="group" aria-label="字級調整">
+  <button id="fa-dec" title="字級變小 (-)" aria-label="字級變小">A−</button>
+  <span class="fa-label">字級</span>
+  <span class="fa-value" id="fa-value">100%</span>
+  <button id="fa-inc" title="字級變大 (+)" aria-label="字級變大">A+</button>
+  <button id="fa-reset" title="重設 (100%)" aria-label="重設字級" style="font-size:11px;">⟲</button>
+</div>
+
+<div class="container">
+
+  <a class="back-home" href="./index.html">← 回到 AI 學習總目錄</a>
+
+  <div class="hero">
+    <h1>🌙 ARIS：讓 Claude Code 在你睡覺時做研究</h1>
+    <p class="sub">Auto-claude-code-research-in-sleep（ARIS）是一套給 Claude Code 用的研究工作流 Skill 包：從找文獻、想點子、跑 GPU 實驗、自動審稿改稿，到寫成 LaTeX 論文、回覆審稿意見。核心賣點是「一個模型執行、另一個模型審稿」的跨模型對抗。本頁拆它是什麼、解決什麼、怎麼運作、怎麼裝、該注意什麼。</p>
+    <div>
+      <span class="badge blue">Skill 包 · 研究工作流</span>
+      <span class="badge green">MIT · 純 Markdown</span>
+      <span class="badge orange">Claude 執行 × GPT 審稿</span>
+      <span class="badge teal">88 個 Skill · 持續更新</span>
+    </div>
+  </div>
+
+  <nav class="toc">
+    <div class="toc-title">📑 目錄</div>
+    <div class="toc-grid">
+      <a href="#tldr">⓪ 一句話定位</a>
+      <a href="#why">① 解決什麼問題</a>
+      <a href="#how">② 怎麼運作</a>
+      <a href="#workflows">③ 工作流全景</a>
+      <a href="#loop">④ 招牌：睡覺時的審稿迴圈</a>
+      <a href="#memory">⑤ 研究記憶與自我優化</a>
+      <a href="#install">⑥ 安裝與上手</a>
+      <a href="#caveats">⑦ 注意事項</a>
+      <a href="#related">⑧ 站內相關</a>
+      <a href="#sources">⑨ 來源與授權</a>
+    </div>
+  </nav>
+
+  <!-- 0 -->
+  <section id="tldr">
+    <h2><span class="num">⓪</span> 一句話定位</h2>
+    <p><strong>ARIS 不是平台，也不是新的 Agent，而是一組寫成 Markdown 的研究流程。</strong>每個能力都是一個 <code>SKILL.md</code>，丟進 Claude Code 的 <code>.claude/skills/</code> 後就變成斜線指令，例如 <code>/idea-discovery</code>、<code>/auto-review-loop</code>、<code>/paper-writing</code>。作者自己的說法是「方法論，不是平台」：沒有資料庫、沒有 Docker、沒有常駐服務，換成 Codex CLI、Cursor、Trae、Copilot CLI 等其他 agent 也能照用。</p>
+    <p>上游：<a href="https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep">wanshuiyin/Auto-claude-code-research-in-sleep</a>；授權 MIT；附技術報告（arXiv 2605.03042）。</p>
+    <div class="callout tip"><strong>寫作當下快照（2026-12-22 台北時間）：</strong>倉庫約 88 個使用者可呼叫的 Skill，另有獨立安裝的 ARIS-Code CLI（Rust）與 Claude Code／Codex 外掛版本。數字更新很快，請以倉庫為準。</div>
+  </section>
+
+  <!-- 1 -->
+  <section id="why">
+    <h2><span class="num">①</span> 解決什麼問題</h2>
+    <p>做研究最耗時的不是「想」，而是一輪又一輪的瑣碎迴圈：查文獻、判斷點子有沒有人做過、寫實驗腳本、丟上 GPU、等結果、改論文、再被審稿人挑毛病。ARIS 想把這些迴圈交給 AI 在夜裡跑，人早上起來只看結果、做判斷。</p>
+    <p>它特別針對一個問題：<strong>讓同一個模型自己審自己，容易卡在盲點。</strong>同一個模型對自己的寫法和推理習慣看不出問題，評分會偏樂觀。ARIS 的解法是固定用兩個不同家族的模型：</p>
+    <ul>
+      <li><strong>執行者（預設 Claude Code）：</strong>動作快、會寫碼改稿、能操作檔案和 GPU。</li>
+      <li><strong>審稿者（預設透過 Codex 呼叫 GPT，最高推理檔）：</strong>比較慢但挑剔，專門找弱點、要求補實驗。</li>
+    </ul>
+    <p>作者的理由是「兩個就夠」：從一個模型變成兩個，能打破自我審查的盲點，收益最大；再加更多審稿者，成本和協調負擔上升，效果遞減。</p>
+    <div class="callout info"><strong>不只能用 Claude × GPT：</strong>沒有 Claude 或 OpenAI 帳號，也能換成 GLM、Kimi、MiniMax、DeepSeek 等組合，倉庫列了十多種替代路線；只要維持「執行與審稿是不同模型」這個結構即可。</div>
+  </section>
+
+  <!-- 2 -->
+  <section id="how">
+    <h2><span class="num">②</span> 怎麼運作</h2>
+    <p>拆成三層來看比較清楚：</p>
+    <ol>
+      <li><strong>Skill 層（純文字）：</strong>每個 <code>SKILL.md</code> 描述一個步驟要做什麼、讀哪些檔、產出什麼、何時停。大的工作流（例如 <code>/research-pipeline</code>）只是把小 Skill 串起來。</li>
+      <li><strong>審稿橋接（MCP）：</strong>倉庫自帶一個小 MCP 伺服器 <code>mcp-servers/codex-exec/</code>，Claude Code 透過它把稿件、程式、實驗結果交給 Codex 背後的 GPT 審閱，再把意見拿回來。</li>
+      <li><strong>專案檔案當狀態：</strong>點子報告、實驗計畫、審稿狀態都寫成專案裡的檔案（如 <code>IDEA_REPORT.md</code>、<code>REVIEW_STATE.json</code>）。對話被壓縮或中斷時，下次讀檔就能接著跑。</li>
+    </ol>
+
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看架構 →</div>
+      <svg viewBox="0 0 920 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ARIS 執行者與審稿者的分工">
+        <rect width="920" height="300" rx="12" fill="#f6f5f4"/>
+        <defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#5645d4"/></marker></defs>
+
+        <rect x="30" y="40" width="250" height="200" rx="14" fill="#e6e0f5" stroke="#5645d4" stroke-width="2"/>
+        <text x="155" y="76" text-anchor="middle" fill="#5645d4" font-size="15" font-weight="800" font-family="Inter,sans-serif">執行者 · Claude Code</text>
+        <text x="155" y="106" text-anchor="middle" fill="#37352f" font-size="12" font-family="Inter,sans-serif">讀 SKILL.md 照流程做</text>
+        <text x="155" y="130" text-anchor="middle" fill="#37352f" font-size="12" font-family="Inter,sans-serif">寫腳本 · 改稿 · 編譯 PDF</text>
+        <text x="155" y="154" text-anchor="middle" fill="#37352f" font-size="12" font-family="Inter,sans-serif">把實驗丟上 GPU</text>
+        <text x="155" y="190" text-anchor="middle" fill="#1aae39" font-size="12" font-weight="700" font-family="Inter,sans-serif">速度</text>
+
+        <rect x="640" y="40" width="250" height="200" rx="14" fill="#0a1530"/>
+        <text x="765" y="76" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" font-family="Inter,sans-serif">審稿者 · GPT（經 Codex）</text>
+        <text x="765" y="106" text-anchor="middle" fill="#b9c2d6" font-size="12" font-family="Inter,sans-serif">打分數 · 列弱點</text>
+        <text x="765" y="130" text-anchor="middle" fill="#b9c2d6" font-size="12" font-family="Inter,sans-serif">要求補實驗或改寫</text>
+        <text x="765" y="154" text-anchor="middle" fill="#b9c2d6" font-size="12" font-family="Inter,sans-serif">查新穎性 · 審程式</text>
+        <text x="765" y="190" text-anchor="middle" fill="#9ee8e4" font-size="12" font-weight="700" font-family="Inter,sans-serif">嚴謹</text>
+
+        <rect x="330" y="60" width="260" height="60" rx="12" fill="#fff" stroke="#c8c4be"/>
+        <text x="460" y="86" text-anchor="middle" fill="#1a1a1a" font-size="13" font-weight="700" font-family="Inter,sans-serif">codex-exec MCP 橋接</text>
+        <text x="460" y="106" text-anchor="middle" fill="#5d5b54" font-size="11" font-family="Inter,sans-serif">送稿件／程式 → 收審稿意見</text>
+        <path d="M280 90 L330 90" stroke="#5645d4" stroke-width="2.5" marker-end="url(#ah)"/>
+        <path d="M590 90 L640 90" stroke="#5645d4" stroke-width="2.5" marker-end="url(#ah)"/>
+
+        <rect x="330" y="160" width="260" height="90" rx="12" fill="#fef7d6" stroke="#dd5b00"/>
+        <text x="460" y="186" text-anchor="middle" fill="#1a1a1a" font-size="13" font-weight="700" font-family="Inter,sans-serif">專案檔案 = 狀態</text>
+        <text x="460" y="208" text-anchor="middle" fill="#5d5b54" font-size="11" font-family="Inter,sans-serif">IDEA_REPORT · EXPERIMENT_PLAN</text>
+        <text x="460" y="226" text-anchor="middle" fill="#5d5b54" font-size="11" font-family="Inter,sans-serif">REVIEW_STATE · research-wiki/</text>
+        <path d="M640 200 L590 200" stroke="#5645d4" stroke-width="2" marker-end="url(#ah)"/>
+        <path d="M330 200 L280 200" stroke="#5645d4" stroke-width="2" marker-end="url(#ah)"/>
+      </svg>
+      <div class="figcap">圖 1 · 執行者做事、審稿者挑錯，兩邊透過 MCP 交換；進度寫在專案檔案裡，中斷後可續跑</div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section id="workflows">
+    <h2><span class="num">③</span> 工作流全景</h2>
+    <p>Skill 可以單獨用，也能串成完整流程。手上進度在哪一步，就從哪一步開始：</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>工作流</th><th>一行指令</th><th>做什麼</th><th>產出</th></tr></thead>
+      <tbody>
+        <tr><td><strong>W1 找點子</strong></td><td><code>/idea-discovery "方向"</code></td><td>掃文獻 → 發想 8–12 個點子 → 篩可行性 → 查有沒有人做過 → 小規模試跑 → 排名 → 把第一名細化成提案</td><td>點子報告、提案、實驗計畫</td></tr>
+        <tr><td><strong>W1.5 落地實驗</strong></td><td><code>/experiment-bridge</code></td><td>讀實驗計畫寫腳本，先讓審稿者看程式，跑最小規模檢查，再部署到 GPU 收結果</td><td>實驗程式與初步結果</td></tr>
+        <tr><td><strong>W2 自動審稿迴圈</strong></td><td><code>/auto-review-loop "主題"</code></td><td>審稿 → 修正或補實驗 → 再審，直到過門檻或到輪數上限（見下一節）</td><td>改好的稿件與實驗</td></tr>
+        <tr><td><strong>W3 寫論文</strong></td><td><code>/paper-writing "NARRATIVE_REPORT.md"</code></td><td>從研究敘事規劃章節、畫圖表、寫 LaTeX、編譯 PDF，再跑兩輪內容審閱；引用用 DBLP／CrossRef 查證，避免編造文獻</td><td>可投稿的 PDF</td></tr>
+        <tr><td><strong>W4 回覆審稿</strong></td><td><code>/rebuttal "paper/ + reviews"</code></td><td>拆解每條審稿意見、擬策略、在字數上限內寫回覆；三道關卡：不捏造、不亂承諾、每條意見都回到</td><td>可直接貼上的回覆稿</td></tr>
+        <tr><td><strong>W5 / W6</strong></td><td><code>/resubmit-pipeline</code> · <code>/paper-talk</code></td><td>把論文改投另一個會議（只改文字）；論文轉成簡報與講稿</td><td>改投稿件、投影片</td></tr>
+        <tr><td><strong>W7 證明</strong></td><td><code>/proof-orchestrator</code></td><td>跨多天、多個工作階段攻一個定理</td><td>證明進度與交接包</td></tr>
+        <tr><td><strong>全流程</strong></td><td><code>/research-pipeline "方向"</code></td><td>W1 → W1.5 → W2 → W3 一路跑到底；也能附上參考論文和程式庫，讓它專門改進某篇論文</td><td>從點子到論文</td></tr>
+      </tbody>
+    </table></div>
+    <p>每個 Skill 都可以加 <code>— effort: lite | balanced | max | beast</code> 調整廣度與深度（讀幾篇、想幾個點子、跑幾輪），預設 <code>balanced</code>。<code>max</code> 以上會把引用稽核、證明檢查等變成強制關卡，沒過就不出最終報告。</p>
+  </section>
+
+  <!-- 4 -->
+  <section id="loop">
+    <h2><span class="num">④</span> 招牌：睡覺時的自動審稿迴圈</h2>
+    <p>專案名稱裡的「in sleep」指的就是 W2。睡前下一行 <code>/auto-review-loop</code>，它會自己讀專案裡的敘事文件、實驗結果和過去的審稿紀錄，然後反覆執行：</p>
+    <ol>
+      <li><strong>深度審稿：</strong>審稿者看稿件、主張與實驗，打分並列出弱點。</li>
+      <li><strong>修正：</strong>Claude 改寫章節、補基準線，或寫新實驗丟到 GPU。</li>
+      <li><strong>重新評估：</strong>收實驗結果、更新稿件、再交給審稿者。</li>
+      <li><strong>重複：</strong>直到分數達門檻（預設 6/10）或跑滿輪數（預設 4 輪）。</li>
+    </ol>
+    <h3>內建的安全閥</h3>
+    <ul>
+      <li><strong>輪數上限：</strong>預設最多 4 輪，不會無限跑下去。</li>
+      <li><strong>不開大實驗：</strong>估計超過 4 個 GPU 小時的實驗會跳過，留給人決定。</li>
+      <li><strong>先換說法再加實驗：</strong>兩種方法都能補弱點時，選便宜的那個。</li>
+      <li><strong>不准藏弱點：</strong>規則明寫不可為了分數隱瞞問題；也要真的改完才能送審。</li>
+      <li><strong>可續跑：</strong>每輪結束寫 <code>REVIEW_STATE.json</code>，對話被壓縮後讀檔接著跑。</li>
+    </ul>
+    <h3>審稿難度</h3>
+    <p>可加 <code>— difficulty: medium | hard | nightmare</code>。<code>hard</code> 讓審稿者跨輪記住疑點並和 Claude 辯論；<code>nightmare</code> 讓審稿者自己直接讀程式庫驗證主張，Claude 沒辦法挑資料給它看。</p>
+    <div class="callout info"><strong>作者公開的一次實跑：</strong>一個機器學習專案跑了一夜 4 輪，審稿分數從 5.0 升到 7.5，期間自動跑了 20 多個 GPU 實驗，還主動推翻了兩個站不住的主張。這是作者自述的案例，不是通用保證。</div>
+  </section>
+
+  <!-- 5 -->
+  <section id="memory">
+    <h2><span class="num">⑤</span> 研究記憶與自我優化</h2>
+    <h3>Research Wiki：失敗的點子最值錢</h3>
+    <p>預設每次找點子都從零開始。執行一次 <code>/research-wiki init</code> 後，專案裡會多一個 <code>research-wiki/</code>，之後自動累積：</p>
+    <ul>
+      <li>查文獻時讀過的論文會自動收進去。</li>
+      <li>發想點子前先讀 wiki：失敗過的點子當黑名單，已知缺口當搜尋起點。</li>
+      <li>不管點子被推薦還是淘汰，全部寫回 wiki；實驗結果會更新「主張成立／被推翻」。</li>
+    </ul>
+    <p>作者的觀點是：知道什麼行不通的研究者，比從零開始的人想得出更好的點子。這個設計參考了 Karpathy 的 LLM Wiki 想法。</p>
+    <h3>Workflow M：讓 ARIS 改自己</h3>
+    <p>裝上記錄用的 hook 後，每次使用都會記到 <code>.aris/meta/events.jsonl</code>。累積 5 次以上工作流後跑 <code>/meta-optimize</code>，它會分析使用紀錄，提出修改 <code>SKILL.md</code> 的建議，並且同樣要經過審稿者把關才套用。</p>
+  </section>
+
+  <!-- 6 -->
+  <section id="install">
+    <h2><span class="num">⑥</span> 安裝與上手</h2>
+    <h4>需要的東西</h4>
+    <ul>
+      <li>Claude Code（主要執行環境）。</li>
+      <li>Codex CLI 並登入 ChatGPT 帳號：審稿類 Skill 要用。</li>
+      <li>LaTeX（含 <code>latexmk</code>、<code>pdfinfo</code>）：只有寫論文的 W3 需要；只用 W1、W2 可以不裝。</li>
+      <li>GPU（選配）：遠端 SSH、本機 GPU 或 Vast.ai 隨租都行，在專案的 <code>CLAUDE.md</code> 寫好伺服器設定即可。沒 GPU 也能用審稿和改寫類 Skill。</li>
+    </ul>
+    <h4>三步驟</h4>
+<pre><code># 1. 下載並把 Skill 以連結方式裝進你的專案
+git clone https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep.git
+bash Auto-claude-code-research-in-sleep/tools/install_aris.sh ~/your-project
+#   不想全裝：--list-groups 看分組，--groups / --skills 挑著裝
+
+# 2. 接上審稿者（Codex 經由倉庫自帶的 MCP 橋接）
+npm install -g @openai/codex &amp;&amp; codex login
+claude mcp add codex -s user -- python3 "$(pwd)/Auto-claude-code-research-in-sleep/mcp-servers/codex-exec/server.py"
+#   重開 Claude Code，`claude mcp list` 要看到 codex 已連線
+
+# 3. 在 Claude Code 裡開始用
+claude
+&gt; /idea-discovery "具體的研究方向"
+&gt; /auto-review-loop "你的論文主題"
+&gt; /research-wiki init</code></pre>
+    <p>之後更新用 <code>git pull</code> 加 <code>bash tools/smart_update.sh --apply</code>，它會更新安全的 Skill，並標出你自己改過的部分。倉庫也附了研究簡報、實驗計畫、研究敘事等輸入範本（<code>templates/</code>），以及 macOS + 遠端 Linux GPU 的逐步設定指南 <code>SETUP_GUIDE_CN.md</code>。</p>
+    <div class="callout warn"><strong>舊版使用者留意：</strong>codex-cli 0.154 拿掉了 <code>codex mcp-server</code>，2026-09-11 前裝過 ARIS 的人要照 README 的步驟 2b 移除舊的 codex MCP 設定、改指向 <code>codex-exec/server.py</code>。Skill 本身不用動。</div>
+  </section>
+
+  <!-- 7 -->
+  <section id="caveats">
+    <h2><span class="num">⑦</span> 注意事項</h2>
+    <ul>
+      <li><strong>它加速研究，不取代判斷：</strong>作者自己也強調，產生的點子和結論都要用你的專業再看一遍，最後決定權在人。</li>
+      <li><strong>費用與額度：</strong>每次審稿都會用到審稿模型的額度，跑整夜的迴圈消耗不小。額度緊的話，可以改用 <code>— reviewer: manual</code>（自己貼審稿意見，但就不能無人值守），或 <code>— effort: lite</code> 減少讀的論文和輪數。</li>
+      <li><strong>整夜免確認要小心：</strong>README 提供一段 <code>.claude/settings.local.json</code> 設定，讓迴圈不用每步點確認。這等於放寬了寫檔和呼叫審稿的權限，只建議在專門的研究專案裡用。</li>
+      <li><strong>GPU 會自己被開動：</strong>接上 GPU 後，審稿者一句「跑個消融實驗」就會真的部署。雖然有 4 GPU 小時的上限，租雲端 GPU 時仍要自己看帳單。</li>
+      <li><strong>自動觸發：</strong>Skill 靠自然語言觸發，隨口一句話可能就啟動審稿。README 提供一段可貼進 <code>CLAUDE.md</code> 的文字，讓它只在你點名 Skill 時才啟動。</li>
+      <li><strong>分數是 AI 給的：</strong>審稿分數是另一個模型的評估，不等於真實會議的接受率。</li>
+    </ul>
+  </section>
+
+  <!-- 8 -->
+  <section id="related">
+    <h2><span class="num">⑧</span> 站內相關</h2>
+    <div class="related">
+      <a href="../skills/index.html">
+        <div class="rel-title">🧩 Skills 分析專區</div>
+        <div class="rel-sub">SKILL.md 怎麼寫、怎麼觸發</div>
+      </a>
+      <a href="./self-evolving-agents.html">
+        <div class="rel-title">🧬 自我演化 Agent</div>
+        <div class="rel-sub">和 Workflow M 同一條思路</div>
+      </a>
+      <a href="./agent-verification-mindset.html">
+        <div class="rel-title">✅ Agent 驗證心態</div>
+        <div class="rel-sub">為什麼要另一雙眼睛來審</div>
+      </a>
+      <a href="./orca-ade.html">
+        <div class="rel-title">🐋 Orca ADE</div>
+        <div class="rel-sub">多 agent 平行編排，另一種組合法</div>
+      </a>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section id="sources">
+    <h2><span class="num">⑨</span> 來源與授權</h2>
+    <div class="callout info">
+      <strong>來源：</strong>
+      <ul style="margin:8px 0 0;padding-left:18px;">
+        <li>上游倉庫 <a href="https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep">github.com/wanshuiyin/Auto-claude-code-research-in-sleep</a>（README、<code>SETUP_GUIDE</code>、<code>docs/SKILLS_CATALOG.md</code>）</li>
+        <li>技術報告：arXiv 2605.03042</li>
+        <li>授權：<strong>MIT</strong>（Copyright © 2026 wanshuiyin）</li>
+      </ul>
+      本頁依 2026-12-22 的倉庫內容以自己的話整理，模型名稱、Skill 數量和指令細節會隨版本變動，實際使用請以上游 README 為準。
+    </div>
+  </section>
+
+  <div class="footer">
+    <p>JustKM · AI 學習總目錄 · AI 工作流 &amp; Skills · <a href="./index.html">← 回到 learn</a></p>
+  </div>
+
+</div>
+
+<script>
+  (function() {
+    const KEY = 'justkm-font-scale';
+    const STEP = 0.1, MIN = 0.7, MAX = 1.6, DEFAULT = 1.0;
+    const root = document.documentElement;
+    const valEl = document.getElementById('fa-value');
+    function apply(scale) {
+      scale = Math.max(MIN, Math.min(MAX, scale));
+      scale = Math.round(scale * 100) / 100;
+      root.style.setProperty('--font-scale', scale);
+      valEl.textContent = Math.round(scale * 100) + '%';
+      try { localStorage.setItem(KEY, scale); } catch(e) {}
+    }
+    let saved = DEFAULT;
+    try { const v = localStorage.getItem(KEY); if (v) saved = parseFloat(v) || DEFAULT; } catch(e) {}
+    apply(saved);
+    document.getElementById('fa-dec').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); });
+    document.getElementById('fa-inc').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); });
+    document.getElementById('fa-reset').addEventListener('click', () => apply(DEFAULT));
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === '+' || e.key === '=')) { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '-') { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '0') { e.preventDefault(); apply(DEFAULT); }
+    });
+  })();
+</script>
+
+</body>
+</html>
