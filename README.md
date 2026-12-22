@@ -82,4 +82,4 @@ JustKM/
 
 ---
 
-最後更新：2026-09-20（新增 `learn/orca-ade.html` Orca ADE 平行 Agent／worktree 深潛；掛在 AI 工作流 & Skills；README 精選連結同步）
+最後更新：2026-12-22（新增 `learn/aris-research-in-sleep.html` ARIS 研究工作流 Skill 包說明；掛在 AI 工作流 & Skills）
