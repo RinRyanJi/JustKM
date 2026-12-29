@@ -82,4 +82,4 @@ JustKM/
 
 ---
 
-最後更新：2026-12-22（新增 `learn/aris-research-in-sleep.html` ARIS 研究工作流 Skill 包說明；掛在 AI 工作流 & Skills）
+最後更新：2026-12-29（新增 `learn/voxcpm2-tts.html` VoxCPM2 語音合成與聲音克隆說明；掛在語音／嵌入式）

@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>VoxCPM2：不用離散 Tokenizer 的 2B 開源 TTS 與聲音克隆 · JustKM</title>
+  <style>
+    :root {
+      --canvas: #ffffff; --page: #fafaf9; --surface: #f6f5f4;
+      --ink: #1a1a1a; --charcoal: #37352f; --slate: #5d5b54; --steel: #787671; --stone: #a4a097; --muted: #bbb8b1;
+      --hairline: #e5e3df; --hairline-soft: #ede9e4; --hairline-strong: #c8c4be;
+      --primary: #5645d4; --primary-deep: #3a2a99; --on-primary: #ffffff;
+      --navy: #0a1530; --navy-mid: #1a2a52;
+      --link: #0075de;
+      --orange: #dd5b00; --pink: #ff64c8; --purple: #7b3ff2; --teal: #2a9d99; --green: #1aae39; --error: #e03131;
+      --tint-peach: #ffe8d4; --tint-rose: #fde0ec; --tint-mint: #d9f3e1; --tint-lavender: #e6e0f5; --tint-sky: #dcecfa; --tint-yellow: #fef7d6; --tint-gray: #f0eeec;
+      --code-bg: #f6f5f4;
+      --font-scale: 1;
+    }
+    html { font-size: calc(16px * var(--font-scale)); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: "Inter", -apple-system, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      background: var(--page); color: var(--charcoal); line-height: 1.75; min-height: 100vh; padding: 40px 20px 80px; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 980px; margin: 0 auto; }
+
+    .font-adjuster { position: fixed; top: 16px; right: 16px; z-index: 999; background: var(--canvas); border: 1px solid var(--hairline);
+      border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 4px; box-shadow: 0 4px 14px rgba(16,16,16,0.08); }
+    .font-adjuster button { background: #fff; border: 1px solid var(--hairline); color: var(--charcoal); width: 32px; height: 32px;
+      border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+    .font-adjuster button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .font-adjuster .fa-label { font-size: 0.6875rem; color: var(--stone); margin: 0 4px; letter-spacing: 0.5px; }
+    .font-adjuster .fa-value { font-size: 0.6875rem; color: var(--primary); font-weight: 700; min-width: 36px; text-align: center; font-family: 'SF Mono', monospace; }
+
+    .back-home { display: inline-block; margin-bottom: 20px; color: var(--primary); text-decoration: none; font-size: 0.875rem;
+      padding: 6px 14px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--canvas); }
+    .back-home:hover { border-color: var(--primary); }
+
+    .hero { background: var(--navy); border-radius: 18px; padding: 40px 36px; margin-bottom: 26px; position: relative; overflow: hidden;
+      box-shadow: 0 12px 30px rgba(10,21,48,0.16); }
+    .hero::after { content: ''; position: absolute; top: 22px; right: 30px; width: 130px; height: 60px;
+      background-image: radial-gradient(circle, #ff64c8 6px, transparent 7px), radial-gradient(circle, #f5d75e 6px, transparent 7px), radial-gradient(circle, #2a9d99 6px, transparent 7px), radial-gradient(circle, #7b3ff2 6px, transparent 7px);
+      background-position: 0 0, 34px 18px, 68px 2px, 100px 22px; background-repeat: no-repeat; opacity: .9; }
+    .hero h1 { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.6px; margin-bottom: 8px; color: #fff; line-height: 1.3; }
+    .hero .sub { color: #b9c2d6; font-size: 0.9375rem; margin-bottom: 16px; }
+    .badge { display: inline-block; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 20px;
+      padding: 4px 12px; font-size: 0.7rem; color: #e7ebf3; margin-right: 6px; margin-bottom: 6px; }
+    .badge.blue { color: #bcd8ff; border-color: rgba(120,180,255,.4); }
+    .badge.green { color: #b6f0c4; border-color: rgba(60,200,120,.4); }
+    .badge.orange { color: #ffcf9e; border-color: rgba(255,160,80,.4); }
+    .badge.teal { color: #9ee8e4; border-color: rgba(42,157,153,.45); }
+
+    .toc { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 14px; padding: 18px 22px; margin-bottom: 26px; box-shadow: 0 1px 3px rgba(16,16,16,0.04); }
+    .toc-title { font-size: 0.72rem; font-weight: 700; color: var(--stone); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 4px; }
+    .toc a { color: var(--slate); text-decoration: none; font-size: 0.8125rem; padding: 5px 10px; border-radius: 7px; transition: all 0.15s; }
+    .toc a:hover { color: var(--primary); background: var(--tint-lavender); }
+
+    section { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 16px; padding: 28px 32px; margin-bottom: 22px; scroll-margin-top: 20px; box-shadow: 0 1px 3px rgba(16,16,16,0.03); }
+    section h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; letter-spacing: -0.3px; color: var(--ink); }
+    section h2 .num { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 7px;
+      color: #fff; font-size: 0.8125rem; font-weight: 800; background: var(--primary); border-radius: 8px; flex: none; align-self: flex-start; margin-top: 2px; }
+    section h3 { font-size: 1.0625rem; font-weight: 700; color: var(--primary); margin-top: 24px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+    section h4 { font-size: 0.875rem; font-weight: 700; color: var(--slate); margin-top: 18px; margin-bottom: 6px; }
+    section p { margin-bottom: 10px; color: var(--charcoal); font-size: 0.9rem; }
+    section ul, section ol { padding-left: 22px; margin-bottom: 14px; color: var(--charcoal); font-size: 0.9rem; }
+    section li { margin-bottom: 6px; }
+    section strong { color: var(--ink); }
+    section code { font-family: 'SF Mono', Menlo, monospace; }
+    section a { color: var(--link); }
+
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 0.82rem; }
+    th { text-align: left; background: var(--surface); color: var(--ink); padding: 9px 12px; border: 1px solid var(--hairline); font-weight: 700; overflow-wrap: anywhere; }
+    td { padding: 9px 12px; border: 1px solid var(--hairline); color: var(--slate); vertical-align: top; overflow-wrap: anywhere; }
+    tr:hover td { background: #fbfbfa; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 12px 0 18px; }
+    .table-wrap table { margin: 0; }
+
+    pre { background: var(--code-bg); border: 1px solid var(--hairline); border-radius: 10px; padding: 14px 16px; overflow-x: auto; margin: 10px 0 14px; font-size: 0.78125rem; line-height: 1.6; }
+    p code, li code, td code { background: var(--code-bg); border: 1px solid var(--hairline); padding: 1px 5px; border-radius: 4px; font-size: 0.78rem; color: var(--orange); }
+
+    .fig { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 16px; margin: 16px 0; text-align: center; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .fig svg { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; }
+    .figcap { font-size: 0.72rem; color: var(--stone); margin-top: 8px; text-align: center; }
+    .fig .scroll-hint { display: none; font-size: 0.68rem; color: var(--primary); margin-bottom: 8px; font-weight: 700; }
+
+    .callout { border-left: 3px solid var(--primary); background: var(--tint-lavender); padding: 13px 16px; border-radius: 0 10px 10px 0; margin: 12px 0 16px; font-size: 0.86rem; color: var(--charcoal); }
+    .callout.tip { border-left-color: var(--green); background: var(--tint-mint); }
+    .callout.warn { border-left-color: var(--orange); background: var(--tint-yellow); }
+    .callout.info { border-left-color: var(--primary); background: var(--tint-lavender); }
+    .callout strong { color: var(--ink); }
+
+    .footer { text-align: center; color: var(--stone); font-size: 0.75rem; margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--hairline); }
+    .footer a { color: var(--primary); text-decoration: none; }
+
+    .related { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px 20px; margin: 12px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .related a { color: var(--primary); text-decoration: none; font-size: 0.875rem; padding: 11px 15px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--canvas); transition: all 0.15s; display: block; }
+    .related a:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(86,69,212,0.10); }
+    .related .rel-title { color: var(--ink); font-weight: 700; }
+    .related .rel-sub { color: var(--stone); font-size: 0.75rem; margin-top: 2px; }
+
+    @media (max-width: 640px) {
+      body { padding: 22px 12px 60px; }
+      .container { max-width: 100%; }
+      section { padding: 20px 15px; }
+      .hero { padding: 26px 18px; }
+      .hero h1 { font-size: 1.22rem; }
+      .hero .sub { font-size: 0.84rem; }
+      section h2 { font-size: 1.12rem; }
+      .related { grid-template-columns: 1fr; }
+      .toc-grid { grid-template-columns: 1fr 1fr; }
+      .hero::after { display: none; }
+      .font-adjuster { top: 8px; right: 8px; padding: 4px 6px; }
+      .font-adjuster button { width: 28px; height: 28px; font-size: 12px; }
+      table { font-size: 0.78rem; }
+      th, td { padding: 7px 9px; }
+      .fig { padding: 10px 8px; }
+      .fig svg { min-width: 560px; }
+      .fig .scroll-hint { display: block; }
+      .table-wrap table { min-width: 540px; }
+      .table-wrap::before { content: "\2190 \5DE6\53F3\6ED1\52D5\770B\5B8C\6574\8868\683C \2192"; display: block; font-size: 0.68rem; color: var(--primary); font-weight: 700; margin-bottom: 6px; }
+    }
+    @media (max-width: 380px) { .toc-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="font-adjuster" role="group" aria-label="字級調整">
+  <button id="fa-dec" title="字級變小 (-)" aria-label="字級變小">A−</button>
+  <span class="fa-label">字級</span>
+  <span class="fa-value" id="fa-value">100%</span>
+  <button id="fa-inc" title="字級變大 (+)" aria-label="字級變大">A+</button>
+  <button id="fa-reset" title="重設 (100%)" aria-label="重設字級" style="font-size:11px;">⟲</button>
+</div>
+
+<div class="container">
+
+  <a class="back-home" href="./index.html">← 回到 AI 學習總目錄</a>
+
+  <div class="hero">
+    <h1>🎧 VoxCPM2：不用離散 Tokenizer 的 2B 開源 TTS 與聲音克隆</h1>
+    <p class="sub">面壁智能與 OpenBMB 開源的多語言文字轉語音模型。它不把聲音壓成離散代碼，而是直接在連續聲學特徵上生成，輸出 48 kHz 音訊；能用一句描述設計聲線，也能用幾秒參考音檔克隆聲音。本頁整理規格、架構、三大功能、安裝試用、硬體與速度，並把官方說法和推論分開標示。</p>
+    <div>
+      <span class="badge blue">2B · MiniCPM-4 骨幹</span>
+      <span class="badge green">Apache 2.0 · 可商用</span>
+      <span class="badge orange">48 kHz 輸出</span>
+      <span class="badge teal">30 種語言 + 9 種中文方言</span>
+    </div>
+  </div>
+
+  <nav class="toc">
+    <div class="toc-title">📑 目錄</div>
+    <div class="toc-grid">
+      <a href="#tldr">⓪ 一句話定位</a>
+      <a href="#specs">① 核心規格</a>
+      <a href="#arch">② 架構：連續空間生成</a>
+      <a href="#features">③ 三大核心功能</a>
+      <a href="#install">④ 安裝與試用</a>
+      <a href="#perf">⑤ 速度與硬體</a>
+      <a href="#mi50">⑥ 雙卡 MI50 能跑嗎</a>
+      <a href="#caveats">⑦ 克隆須知與限制</a>
+      <a href="#related">⑧ 站內相關</a>
+      <a href="#sources">⑨ 來源與查證</a>
+    </div>
+  </nav>
+
+  <!-- 0 -->
+  <section id="tldr">
+    <h2><span class="num">⓪</span> 一句話定位</h2>
+    <p><strong>VoxCPM2 是一個可以放在自己機器上跑的 TTS 模型，主打自然度和聲音克隆。</strong>輸入文字就能合成 30 種語言的語音；沒有參考音檔時用文字描述聲線，有參考音檔時複製音色。程式碼和權重都以 Apache 2.0 釋出。</p>
+    <p>上游：<a href="https://github.com/OpenBMB/VoxCPM">OpenBMB/VoxCPM</a>；權重：<a href="https://huggingface.co/openbmb/VoxCPM2">Hugging Face openbmb/VoxCPM2</a>；技術報告 <a href="https://arxiv.org/abs/2606.06928">arXiv 2606.06928</a>。</p>
+    <div class="callout tip"><strong>寫作當下快照（2026-12-29 台北時間）：</strong>VoxCPM2 是官方 README 標示的最新版本，Python 套件 <code>voxcpm</code> 為 2.0.3。版本與數字會變，請以上游為準。</div>
+  </section>
+
+  <!-- 1 -->
+  <section id="specs">
+    <h2><span class="num">①</span> 核心規格</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>項目</th><th>官方數值</th><th>補充</th></tr></thead>
+      <tbody>
+        <tr><td><strong>參數量</strong></td><td>2B（20 億）</td><td>前代 VoxCPM1.5 骨幹為 0.6B</td></tr>
+        <tr><td><strong>語言模型骨幹</strong></td><td>MiniCPM-4</td><td>最大序列長度 8192 token</td></tr>
+        <tr><td><strong>生成方式</strong></td><td>擴散自回歸，無離散語音 Tokenizer</td><td>在 AudioVAE V2 的連續潛在空間運作</td></tr>
+        <tr><td><strong>取樣率</strong></td><td>參考音訊 16 kHz 輸入，48 kHz 輸出</td><td>內建超解析，不必外接升頻器</td></tr>
+        <tr><td><strong>訓練資料</strong></td><td>超過 200 萬小時多語言語音</td><td>其中約 180 萬小時是中英文</td></tr>
+        <tr><td><strong>語言</strong></td><td>30 種語言 + 9 種中文方言</td><td>不需要加語言標籤</td></tr>
+        <tr><td><strong>顯示記憶體</strong></td><td>約 8 GB</td><td>標準 PyTorch 推論</td></tr>
+        <tr><td><strong>微調</strong></td><td>支援 LoRA 與完整 SFT</td><td>官方稱 5 到 10 分鐘音訊即可適配</td></tr>
+        <tr><td><strong>授權</strong></td><td>Apache 2.0（程式碼與權重）</td><td>允許商用</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- 2 -->
+  <section id="arch">
+    <h2><span class="num">②</span> 架構：直接在連續空間生成</h2>
+    <p>許多 TTS 會先把語音壓成一串離散代碼（codec token），再讓語言模型像接字一樣預測代碼。這樣好訓練，但量化會丟掉細節。VoxCPM2 跳過這一步，讓語言模型的輸出去引導一個小型擴散模型，<strong>一段一段直接生成連續的聲學特徵</strong>。技術報告的理由是：量化必然會捨棄細緻的聲學資訊。</p>
+
+    <div class="fig">
+      <div class="scroll-hint">← 左右滑動看架構 →</div>
+      <svg viewBox="0 0 920 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="VoxCPM2 的四階段生成管線">
+        <rect width="920" height="270" rx="12" fill="#f6f5f4"/>
+        <defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#5645d4"/></marker></defs>
+        <g font-family="Inter,sans-serif" text-anchor="middle">
+          <rect x="20" y="70" width="130" height="80" rx="12" fill="#fef7d6" stroke="#dd5b00"/>
+          <text x="85" y="102" fill="#1a1a1a" font-size="13" font-weight="700">輸入</text>
+          <text x="85" y="122" fill="#5d5b54" font-size="11">文字、聲線描述</text>
+          <text x="85" y="138" fill="#5d5b54" font-size="11">參考音訊 16 kHz</text>
+
+          <rect x="180" y="70" width="110" height="80" rx="12" fill="#e6e0f5" stroke="#5645d4"/>
+          <text x="235" y="102" fill="#5645d4" font-size="14" font-weight="800">LocEnc</text>
+          <text x="235" y="124" fill="#37352f" font-size="11">編碼局部聲學特徵</text>
+
+          <rect x="320" y="70" width="110" height="80" rx="12" fill="#e6e0f5" stroke="#5645d4"/>
+          <text x="375" y="102" fill="#5645d4" font-size="14" font-weight="800">TSLM</text>
+          <text x="375" y="124" fill="#37352f" font-size="11">文字與語意</text>
+
+          <rect x="460" y="70" width="110" height="80" rx="12" fill="#e6e0f5" stroke="#5645d4"/>
+          <text x="515" y="102" fill="#5645d4" font-size="14" font-weight="800">RALM</text>
+          <text x="515" y="124" fill="#37352f" font-size="11">補上聲學細節</text>
+
+          <rect x="600" y="70" width="110" height="80" rx="12" fill="#e6e0f5" stroke="#5645d4"/>
+          <text x="655" y="102" fill="#5645d4" font-size="14" font-weight="800">LocDiT</text>
+          <text x="655" y="124" fill="#37352f" font-size="11">擴散生成連續特徵</text>
+
+          <rect x="740" y="70" width="160" height="80" rx="12" fill="#0a1530"/>
+          <text x="820" y="102" fill="#fff" font-size="14" font-weight="800">AudioVAE V2 解碼</text>
+          <text x="820" y="124" fill="#9ee8e4" font-size="12">48 kHz 音訊</text>
+
+          <text x="445" y="216" fill="#5d5b54" font-size="12">每生成一段，就餵回去接著生成下一段（自回歸）</text>
+        </g>
+        <g stroke="#5645d4" stroke-width="2.5" fill="none">
+          <path d="M150 110 L178 110" marker-end="url(#ah)"/><path d="M290 110 L318 110" marker-end="url(#ah)"/>
+          <path d="M430 110 L458 110" marker-end="url(#ah)"/><path d="M570 110 L598 110" marker-end="url(#ah)"/>
+          <path d="M710 110 L738 110" marker-end="url(#ah)"/>
+          <path d="M655 150 L655 192 L235 192 L235 154" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+        </g>
+      </svg>
+      <div class="figcap">圖 1 · 四階段管線 LocEnc → TSLM → RALM → LocDiT，最後由 AudioVAE V2 解碼（依官方架構說明簡化重繪）</div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section id="features">
+    <h2><span class="num">③</span> 三大核心功能</h2>
+
+    <h3>1. 聲音設計（Voice Design）</h3>
+    <p>不需要參考音檔。把聲線描述放在<strong>括號裡、接在文字前面</strong>，模型就會生成一個新的聲音。可以描述性別、年齡、音色、情緒、語速，中英文描述都行。</p>
+<pre><code>(低沉溫柔的深夜電台男聲)各位聽眾晚安，歡迎收聽今晚的節目。</code></pre>
+
+    <h3>2. 聲音克隆（Voice Cloning）</h3>
+    <p>零樣本克隆，不必先訓練。官方使用指南建議參考音檔長 5 到 30 秒。有兩種模式：</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th></th><th>可控克隆</th><th>終極克隆（Ultimate／Hi-Fi）</th></tr></thead>
+      <tbody>
+        <tr><td><strong>需要什麼</strong></td><td>參考音檔</td><td>參考音檔 + 逐字稿</td></tr>
+        <tr><td><strong>怎麼運作</strong></td><td>把音檔當獨立參考，只取音色</td><td>把音檔當成前文，接著往下唸</td></tr>
+        <tr><td><strong>保留什麼</strong></td><td>音色</td><td>音色、節奏、情緒與說話風格</td></tr>
+        <tr><td><strong>風格提示詞</strong></td><td>可以，用括號調情緒與語速</td><td>不行，控制指令會停用</td></tr>
+      </tbody>
+    </table></div>
+    <p>簡單選法：想改語氣選可控克隆，想盡量像本人選終極克隆。</p>
+
+    <h3>3. 多語言與方言</h3>
+    <ul>
+      <li><strong>30 種語言：</strong>中、英、日、韓、法、德、西、葡、義、俄、荷、波蘭、希臘、丹麥、芬蘭、挪威、瑞典、土耳其、阿拉伯、希伯來、印地、印尼、馬來、泰、越、菲律賓（Tagalog）、緬甸、高棉、寮、斯瓦希里。</li>
+      <li><strong>9 種中文方言：</strong>四川話、粵語、吳語、東北話、河南話、陝西話、山東話、天津話、閩南話。</li>
+      <li><strong>方言要寫成方言：</strong>文字得用該方言的詞彙和句式，再用括號註明，例如「粵語，中年男性」。直接貼普通話原文，出來的方言不道地。</li>
+      <li><strong>跨語言：</strong>技術報告把跨語言合成列為能力之一，參考音檔也不必附逐字稿。</li>
+    </ul>
+    <div class="callout warn"><strong>未找到官方證實：</strong>「用中文說話人的音色<em>流暢</em>說出日語或英語」的效果，我在官方文件裡沒找到專門的評測。功能上可以試，品質請自己聽過再決定。</div>
+  </section>
+
+  <!-- 4 -->
+  <section id="install">
+    <h2><span class="num">④</span> 安裝與試用</h2>
+    <h4>先試聽，不用安裝</h4>
+    <p>官方有 <a href="https://huggingface.co/spaces/OpenBMB/VoxCPM-Demo">Hugging Face 線上試玩</a>和<a href="https://openbmb.github.io/voxcpm2-demopage/">範例音檔頁</a>。線上試玩會把音檔傳到對方伺服器，別上傳敏感錄音。</p>
+    <h4>本機安裝</h4>
+    <p>需要 Python 3.10 到 3.12、PyTorch 2.5 以上；用 NVIDIA 顯卡要 CUDA 12 以上。第一次執行會自動下載權重。</p>
+<pre><code>pip install voxcpm
+
+# 聲音設計
+voxcpm design \
+  --text "歡迎使用 VoxCPM2。" \
+  --control "低沉溫柔的深夜電台男聲" \
+  --output design.wav
+
+# 可控克隆
+voxcpm clone \
+  --text "這是一段克隆語音。" \
+  --reference-audio voice.wav \
+  --control "稍快，語氣愉快" \
+  --output clone.wav
+
+# 終極克隆：加上參考音檔的逐字稿（不能再加 --control）
+voxcpm clone \
+  --text "這是一段克隆語音。" \
+  --prompt-audio voice.wav \
+  --prompt-text "參考音檔的逐字稿" \
+  --reference-audio voice.wav \
+  --output hifi.wav</code></pre>
+    <h4>Python</h4>
+<pre><code>from voxcpm import VoxCPM
+import soundfile as sf
+
+model = VoxCPM.from_pretrained("openbmb/VoxCPM2", load_denoiser=False)
+wav = model.generate(
+    text="(低沉溫柔的深夜電台男聲)各位聽眾晚安。",
+    cfg_value=2.0,           # 越高越貼近文字與提示，常用 1.0 到 3.0
+    inference_timesteps=10,  # 越多越細緻，也越慢
+    seed=42,
+)
+sf.write("out.wav", wav, model.tts_model.sample_rate)</code></pre>
+    <h4>網頁介面</h4>
+    <p>網頁介面要從原始碼安裝：</p>
+<pre><code>git clone https://github.com/OpenBMB/VoxCPM.git
+cd VoxCPM
+pip install -e .
+python app.py --port 8808   # 開啟 http://localhost:8808</code></pre>
+  </section>
+
+  <!-- 5 -->
+  <section id="perf">
+    <h2><span class="num">⑤</span> 速度與硬體</h2>
+    <p>RTF（即時係數）是「生成時間 ÷ 音訊長度」，小於 1 就比即時播放快。下表 RTX 4090 的數字以 10 步推論、單一請求為準。</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>推論方式</th><th>硬體</th><th>RTF</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td><strong>原生 PyTorch</strong></td><td>RTX 4090</td><td>約 0.30</td><td>官方套件，約 8 GB 顯示記憶體</td></tr>
+        <tr><td><strong>Nano-vLLM-VoxCPM</strong></td><td>RTX 4090</td><td>約 0.13</td><td>支援併發；<strong>只支援 NVIDIA CUDA</strong></td></tr>
+        <tr><td><strong>vLLM-Omni</strong></td><td>RTX 4090</td><td>約 0.12 到 0.13</td><td>相容 OpenAI API、可串流；預設設定約佔 22 GB 顯示記憶體</td></tr>
+        <tr><td><strong>llama.cpp-omni（GGUF）</strong></td><td>Apple M4 Pro／Metal</td><td>約 1.76（Q8_0）</td><td>慢於即時；也支援 CPU、CUDA、Vulkan</td></tr>
+      </tbody>
+    </table></div>
+    <h3>各種硬體的官方態度</h3>
+    <ul>
+      <li><strong>NVIDIA（CUDA）：</strong>主要測試環境，首選。</li>
+      <li><strong>Apple Silicon（MPS）：</strong>支援，會自動選用；但官方也提醒，不保證每條推論路徑都能在 MPS 上跑通。</li>
+      <li><strong>純 CPU：</strong>裝好就能跑，但官方直說很慢。想省資源可改用量化後的 GGUF 搭配 llama.cpp-omni，這條路屬於社群生態，由 README 推薦。</li>
+      <li><strong>AMD（ROCm）：</strong><strong>不在主要測試環境內。</strong>官方 FAQ 只提到社群回報過 WSL2 + ROCm 的做法，並建議先關掉 <code>torch.compile</code>（<code>optimize=False</code>）。</li>
+    </ul>
+  </section>
+
+  <!-- 6 -->
+  <section id="mi50">
+    <h2><span class="num">⑥</span> 雙卡 MI50（64 GB）能跑嗎</h2>
+    <div class="callout warn"><strong>這是推論，不是官方支援：</strong>VoxCPM 官方文件沒有提到 MI50。以下依官方規格與 AMD 文件推得，沒有實機測試。</div>
+    <ul>
+      <li><strong>記憶體夠用：</strong>模型約需 8 GB，單張 32 GB 的 MI50 就綽綽有餘。官方套件一次指定一張卡，第二張不會讓單句變快，比較適合各跑一份來分攤請求。</li>
+      <li><strong>難在驅動：</strong>MI50（gfx906）從 2023 年第三季起進入維護模式，AMD 只承諾修補到 2024 年第二季；ROCm 7.2.4 的文件已把它列為不支援。得靠舊版 ROCm 搭配相容的 PyTorch，而且要 2.5 以上。</li>
+      <li><strong>加速方案有限：</strong>Nano-vLLM-VoxCPM 只支援 NVIDIA。vLLM-Omni 有 ROCm 版，但 AMD 驗證的是 MI300 與 MI350 系列。所以別期待 0.13 的 RTF。</li>
+      <li><strong>可以試的順序：</strong>先用原生 PyTorch 加 <code>optimize=False</code>；跑不起來，再試 llama.cpp-omni 的 Vulkan 版。兩條路在 MI50 上都還沒找到官方或 AMD 的實測。</li>
+    </ul>
+  </section>
+
+  <!-- 7 -->
+  <section id="caveats">
+    <h2><span class="num">⑦</span> 克隆須知與限制</h2>
+    <div class="callout warn"><strong>克隆別人的聲音前，先取得本人同意。</strong>官方嚴禁把 VoxCPM 用於冒充他人、詐騙或散布假消息，並強烈建議清楚標示 AI 生成的內容。Apache 2.0 只授權你使用模型，不代表你有權使用某個人的聲音。</div>
+    <ul>
+      <li><strong>每次結果會不同：</strong>聲音設計和可控克隆不夠穩定，官方建議生成 1 到 3 次再挑；固定 <code>seed</code> 方便重現。</li>
+      <li><strong>語言品質不平均：</strong>技術報告指出阿拉伯語和印地語較弱，原因是訓練資料較少。</li>
+      <li><strong>長文或情緒強烈的輸入可能不穩：</strong>可以分段生成；出現雜音時，官方建議把 <code>cfg_value</code> 降到 1.5 到 1.6。</li>
+      <li><strong>上線前自己測：</strong>官方建議正式使用前，針對自己的情境做完整測試與安全評估。</li>
+    </ul>
+  </section>
+
+  <!-- 8 -->
+  <section id="related">
+    <h2><span class="num">⑧</span> 站內相關</h2>
+    <div class="related">
+      <a href="./kokoro-tts.html">
+        <div class="rel-title">🗣️ Kokoro-82M</div>
+        <div class="rel-sub">另一個極端：82M 的小型 TTS，輕快省資源</div>
+      </a>
+      <a href="./voxemw.html">
+        <div class="rel-title">🎙️ VoxEMW</div>
+        <div class="rel-sub">把 TTS 放進即時語音數字人的完整管線</div>
+      </a>
+      <a href="./handy-stt.html">
+        <div class="rel-title">⌨️ Handy</div>
+        <div class="rel-sub">反方向：離線語音轉文字</div>
+      </a>
+      <a href="./realtime-speaker-diarization.html">
+        <div class="rel-title">👥 即時語者分離</div>
+        <div class="rel-sub">分辨「誰在說話」</div>
+      </a>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section id="sources">
+    <h2><span class="num">⑨</span> 來源與查證</h2>
+    <div class="callout info">
+      <strong>官方來源：</strong>
+      <ul style="margin:8px 0 0;padding-left:18px;">
+        <li><a href="https://github.com/OpenBMB/VoxCPM">OpenBMB/VoxCPM</a>（README、<code>app.py</code>、<code>cli.py</code>）</li>
+        <li><a href="https://huggingface.co/openbmb/VoxCPM2">Hugging Face 模型頁</a></li>
+        <li>官方文件：<a href="https://voxcpm.readthedocs.io/en/latest/models/voxcpm2.html">VoxCPM2</a>、<a href="https://voxcpm.readthedocs.io/en/latest/installation.html">安裝</a>、<a href="https://voxcpm.readthedocs.io/en/latest/usage_guide.html">使用指南</a>、<a href="https://voxcpm.readthedocs.io/en/latest/faq.html">FAQ</a></li>
+        <li><a href="https://arxiv.org/abs/2606.06928">VoxCPM2 Technical Report（arXiv 2606.06928）</a></li>
+      </ul>
+      <strong style="display:block;margin-top:10px;">推論工具與 AMD：</strong>
+      <ul style="margin:8px 0 0;padding-left:18px;">
+        <li><a href="https://github.com/a710128/nanovllm-voxcpm">Nano-vLLM-VoxCPM</a>、<a href="https://recipes.vllm.ai/openbmb/VoxCPM2">vLLM 的 VoxCPM2 部署指南</a>、<a href="https://github.com/tc-mb/llama.cpp-omni">llama.cpp-omni</a></li>
+        <li><a href="https://rocm.docs.amd.com/en/docs-5.7.0/release.html">ROCm 5.7 版本說明</a>、<a href="https://rocm.docs.amd.com/projects/install-on-linux/en/docs-7.2.4/reference/system-requirements.html">ROCm 7.2.4 系統需求</a>、<a href="https://rocm.blogs.amd.com/software-tools-optimization/vllm-omni/README.html">AMD 談 vLLM-Omni</a></li>
+      </ul>
+      <p style="margin:10px 0 0;">授權：<strong>Apache 2.0</strong>。本頁依 2026-12-29 查到的內容以自己的話整理，未實機測試；速度為官方或工具作者公布的數字。</p>
+    </div>
+  </section>
+
+  <div class="footer">
+    <p>JustKM · AI 學習總目錄 · 語音／嵌入式 · <a href="./index.html">← 回到 learn</a></p>
+  </div>
+
+</div>
+
+<script>
+  (function() {
+    const KEY = 'justkm-font-scale';
+    const STEP = 0.1, MIN = 0.7, MAX = 1.6, DEFAULT = 1.0;
+    const root = document.documentElement;
+    const valEl = document.getElementById('fa-value');
+    function apply(scale) {
+      scale = Math.max(MIN, Math.min(MAX, scale));
+      scale = Math.round(scale * 100) / 100;
+      root.style.setProperty('--font-scale', scale);
+      valEl.textContent = Math.round(scale * 100) + '%';
+      try { localStorage.setItem(KEY, scale); } catch(e) {}
+    }
+    let saved = DEFAULT;
+    try { const v = localStorage.getItem(KEY); if (v) saved = parseFloat(v) || DEFAULT; } catch(e) {}
+    apply(saved);
+    document.getElementById('fa-dec').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); });
+    document.getElementById('fa-inc').addEventListener('click', () => { const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); });
+    document.getElementById('fa-reset').addEventListener('click', () => apply(DEFAULT));
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === '+' || e.key === '=')) { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur + STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '-') { e.preventDefault(); const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-scale')) || DEFAULT; apply(cur - STEP); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === '0') { e.preventDefault(); apply(DEFAULT); }
+    });
+  })();
+</script>
+
+</body>
+</html>
